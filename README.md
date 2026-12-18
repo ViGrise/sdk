@@ -9,10 +9,8 @@ for each ViGrise service.
 | Path | Contents |
 | --- | --- |
 | `rust/vigrise` | The `vigrise` crate |
-| `rust/vigrise-sso` | The `vigrise-sso` crate: first-party SSO for ViGrise apps on `*.vigrise.com` |
 | `rust/vigrise-cli` | The `vigrise` command line: `login`, `logout`, `whoami` |
 | `typescript/sdk` | The `@vigrise/sdk` package |
-| `typescript/sso` | The `@vigrise/sso` package: first-party SSO for ViGrise apps on `*.vigrise.com` |
 | `python` | The `vigrise` package |
 | `test-vectors` | Reference implementation and the VGR4 and webhook vectors every language passes |
 | `docs` | One guide per service |

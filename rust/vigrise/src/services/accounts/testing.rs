@@ -4,7 +4,7 @@
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use jsonwebtoken::{EncodingKey, Header, jwk::JwkSet};
 use rsa::{
-  RsaPrivateKey,
+  PrivateKey,
   pkcs8::{EncodePrivateKey, LineEnding},
   traits::PublicKeyParts,
 };
@@ -29,7 +29,7 @@ impl Default for TestSigner {
 impl TestSigner {
   /// Generates a 2048 bit RSA key with a random key id.
   pub fn generate() -> Self {
-    let private = RsaPrivateKey::new(&mut rand_core::OsRng, 2048).expect("generate RSA key");
+    let private = PrivateKey::new(&mut rand::rng(), 2048).expect("generate RSA key");
     let pem = private
       .to_pkcs8_pem(LineEnding::LF)
       .expect("encode RSA key");
@@ -39,8 +39,8 @@ impl TestSigner {
         "use": "sig",
         "alg": "RS256",
         "kid": kid,
-        "n": URL_SAFE_NO_PAD.encode(private.n().to_bytes_be()),
-        "e": URL_SAFE_NO_PAD.encode(private.e().to_bytes_be()),
+        "n": URL_SAFE_NO_PAD.encode(private.n_bytes()),
+        "e": URL_SAFE_NO_PAD.encode(private.e_bytes()),
     });
     Self {
       encoding_key: EncodingKey::from_rsa_pem(pem.as_bytes()).expect("load RSA key"),
