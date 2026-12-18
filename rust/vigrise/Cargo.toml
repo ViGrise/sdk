@@ -24,7 +24,7 @@ sigv4 = ["verify", "dep:base64", "dep:crc-fast", "dep:sha1"]
 metering = ["verify", "tokio/sync", "tokio/rt", "tokio/macros", "uuid/v4", "chrono/serde"]
 openapi = ["dep:utoipa"]
 accounts = ["reqwest", "dep:base64", "dep:jsonwebtoken", "dep:rand", "dep:url"]
-accounts-testing = ["accounts", "dep:rsa", "dep:rand_core"]
+accounts-testing = ["accounts", "dep:rsa"]
 storage = ["reqwest", "dep:bytes", "dep:futures-util"]
 speech = ["reqwest", "dep:base64", "dep:bytes", "dep:futures-util", "dep:subtle", "dep:tokio", "chrono/serde"]
 
@@ -47,10 +47,9 @@ crc-fast = { version = "1", optional = true, default-features = false, features 
 futures-util = { version = "0.3", optional = true }
 http-body = { version = "1", optional = true }
 http-body-util = { version = "0.1", optional = true }
-jsonwebtoken = { version = "11.1", optional = true, default-features = false, features = ["rust_crypto", "use_pem"] }
+jsonwebtoken = { version = "12", optional = true, default-features = false, features = ["rust_crypto", "use_pem"] }
 rand = { version = "0.10", optional = true }
-rand_core = { version = "0.6", optional = true, features = ["getrandom"] }
-rsa = { version = "0.9", optional = true, features = ["pem"] }
+rsa = { version = "0.10", optional = true }
 sha1 = { version = "0.11", optional = true }
 subtle = { version = "2", optional = true }
 tokio = { version = "1", optional = true, features = ["time"] }
