@@ -40,21 +40,6 @@ jobs:
       - run: cargo test
       - run: cargo test --features service-delegation
 
-  rust-sso:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: rust/vigrise-sso
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - run: cargo fmt --check
-      - run: cargo clippy --no-default-features -- -D warnings
-      - run: cargo clippy --all-targets --all-features -- -D warnings
-      - run: cargo test
-
   cli:
     runs-on: ubuntu-latest
     defaults:

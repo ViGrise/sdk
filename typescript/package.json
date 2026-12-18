@@ -6,8 +6,7 @@
     "node": ">=24"
   },
   "workspaces": [
-    "sdk",
-    "sso"
+    "sdk"
   ],
   "scripts": {
     "build": "npm run build --workspaces",

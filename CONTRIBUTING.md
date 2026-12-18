@@ -6,12 +6,12 @@ Run the checks of the language you changed. CI runs all of them
 (`.github/workflows/ci.yml`).
 
 ```bash
-# Rust (rust/vigrise, rust/vigrise-sso, rust/vigrise-cli)
+# Rust (rust/vigrise, rust/vigrise-cli)
 cargo fmt --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test
 
-# TypeScript (typescript, an npm workspaces root with sdk and sso)
+# TypeScript (typescript, an npm workspaces root with sdk)
 npm ci && npm run format:check && npm run build && npm run typecheck && npm test && npm run check:package
 
 # Python (python)
@@ -95,9 +95,8 @@ language, the same operations under the names of each language's convention.
 Every package shares one version. To release `X.Y.Z`:
 
 1. Set `X.Y.Z` in `rust/Cargo.toml` (`[workspace.package]`), in the `vigrise`
-   dependency of `rust/vigrise-cli/Cargo.toml`, in `typescript/sdk/package.json`, in `typescript/sso/package.json`
-   (also its `@vigrise/sdk` dependency, `^X.Y.Z`), in the `vigrise` dependency of
-   `rust/vigrise-sso/Cargo.toml` and in `python/pyproject.toml`.
+   dependency of `rust/vigrise-cli/Cargo.toml`, in `typescript/sdk/package.json`
+   and in `python/pyproject.toml`.
 2. Commit on `main` and push a `vX.Y.Z` tag.
 
 `.github/workflows/release.yml` runs CI, checks that the tagged commit is on
@@ -111,19 +110,16 @@ a failed release is retried by re-running the workflow.
 ### First publish of a new package
 
 A trusted publisher can only be added to a package that exists, so the first
-version of `vigrise-sso` and `@vigrise/sso` is published by hand with a
-short-lived token (`cargo publish -p vigrise-sso`; `npm publish --access public`
-in `typescript/sso`, after `@vigrise/sdk` 0.2.0 is public). Then add the trusted
-publisher for the repository `ViGrise/sdk`, the workflow `release.yml` and the
-environment `release` on crates.io and npm, and revoke the token.
-
-Approve the staged `@vigrise/sdk` before `@vigrise/sso`: the second package
-depends on the first being public.
+version of a new package is published by hand with a short-lived token
+(`cargo publish -p <crate>`; `npm publish --access public` in the package
+folder). Then add the trusted publisher for the repository `ViGrise/sdk`, the
+workflow `release.yml` and the environment `release` on the registry, and revoke
+the token. A package that depends on another package of this repository is
+approved after that package is public.
 
 Only repository admins create, move or delete `v*` tags (the "Release tags"
 ruleset), and the `release` environment accepts only `v*` tags. Trusted
 publishing is configured once per registry for the repository `ViGrise/sdk`,
 the workflow `release.yml` and the environment `release`: on crates.io for
-`vigrise`, `vigrise-sso` and `vigrise-cli`, on npm for `@vigrise/sdk` and
-`@vigrise/sso`, and on PyPI for
+`vigrise` and `vigrise-cli`, on npm for `@vigrise/sdk`, and on PyPI for
 `vigrise`.
