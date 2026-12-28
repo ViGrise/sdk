@@ -1,7 +1,23 @@
 //! Code the services share: endpoint resolution, signed requests, the error
 //! envelope, open enumerations, multipart bodies, pagination and webhook
-//! verification.
+//! verification, and how the SDK names itself and quotes foreign answers.
 
+#[cfg(any(
+  feature = "speech",
+  feature = "storage",
+  feature = "status-pages",
+  feature = "sts",
+  feature = "accounts"
+))]
+pub(crate) mod agent;
+#[cfg(any(
+  feature = "speech",
+  feature = "storage",
+  feature = "status-pages",
+  feature = "sts",
+  feature = "accounts"
+))]
+pub(crate) mod answer;
 pub mod endpoint;
 #[cfg(any(feature = "speech", feature = "storage", feature = "status-pages"))]
 pub(crate) mod envelope;

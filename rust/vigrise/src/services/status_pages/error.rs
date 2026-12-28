@@ -1,5 +1,6 @@
 use serde_json::{Map, Value};
 
+use crate::common::answer::excerpt;
 use crate::common::envelope::parse_error_envelope;
 use crate::common::signed::SendError;
 
@@ -79,7 +80,7 @@ fn from_response(status: u16, body: &[u8]) -> StatusPagesError {
     None => StatusPagesError::Service {
       status,
       code: "UnknownError".into(),
-      message: String::from_utf8_lossy(body).into_owned(),
+      message: excerpt(body),
       resource_id: None,
       details: Map::new(),
     },

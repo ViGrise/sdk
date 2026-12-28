@@ -1,3 +1,4 @@
+use crate::common::answer::described;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -66,12 +67,20 @@ impl Jwks {
             return find(set, kid);
           }
         }
-        let set: JwkSet = http
+        let response = http
           .get(url)
           .send()
           .await
-          .and_then(|r| r.error_for_status())
-          .map_err(|e| AccountsError::Jwks(e.to_string()))?
+          .map_err(|e| AccountsError::Jwks(e.to_string()))?;
+        let status = response.status();
+        if !status.is_success() {
+          let body = response.bytes().await.unwrap_or_default();
+          return Err(AccountsError::Jwks(format!(
+            "status {}",
+            described(status, &body)
+          )));
+        }
+        let set: JwkSet = response
           .json()
           .await
           .map_err(|e| AccountsError::Jwks(e.to_string()))?;

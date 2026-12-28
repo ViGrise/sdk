@@ -2,6 +2,7 @@
 //! redirect flow: PKCE, `state`, code exchange, ID token verification and the
 //! end-session URL.
 
+use crate::common::answer::described;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use jsonwebtoken::{Algorithm, Validation, decode, decode_header};
 use rand::Rng;
@@ -213,9 +214,10 @@ impl OAuth2Client {
       .map_err(|e| AccountsError::Unavailable(e.to_string()))?;
     let status = response.status();
     if !status.is_success() {
-      let body = response.text().await.unwrap_or_default();
+      let body = response.bytes().await.unwrap_or_default();
       return Err(AccountsError::TokenExchange(format!(
-        "status {status}: {body}"
+        "status {}",
+        described(status, &body)
       )));
     }
     response

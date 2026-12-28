@@ -9,6 +9,7 @@ use http::{HeaderMap, HeaderValue, Method};
 use crate::auth::{
   CredentialsProvider, UNSIGNED_PAYLOAD, sign_request, sign_request_with_payload_hash,
 };
+use crate::common::agent::client_builder;
 
 /// The body of a request.
 // Each service uses part of this shared code.
@@ -52,7 +53,9 @@ impl SignedHttp {
       service,
       endpoint: endpoint.as_ref().trim_end_matches('/').to_string(),
       credentials,
-      http: reqwest::Client::new(),
+      http: client_builder()
+        .build()
+        .expect("reqwest client builds with static configuration"),
     }
   }
 

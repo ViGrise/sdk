@@ -1,5 +1,7 @@
 //! Role sessions from the ViGrise Security Token Service.
 
+use crate::common::agent::client_builder;
+use crate::common::answer::described;
 use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -119,7 +121,10 @@ struct ErrorDetail {
 
 fn sts_error(status: reqwest::StatusCode, body: &str) -> AuthError {
   let Ok(ErrorEnvelope { error }) = serde_json::from_str::<ErrorEnvelope>(body) else {
-    return AuthError::ServiceUnavailable(format!("STS returned {status}"));
+    return AuthError::ServiceUnavailable(format!(
+      "STS returned {}",
+      described(status, body.as_bytes())
+    ));
   };
   match error.code.as_str() {
     "AccessDenied" => AuthError::AccessDenied(error.message),
@@ -160,7 +165,7 @@ impl StsClient {
   /// `endpoint` is the full URL, for example
   /// `https://sts-api.vigrise.com/v1/assume-role`.
   pub fn new(endpoint: impl Into<String>, credentials: impl CredentialsProvider + 'static) -> Self {
-    let http = reqwest::Client::builder()
+    let http = client_builder()
       .timeout(Duration::from_secs(5))
       .build()
       .expect("reqwest client builds with static configuration");

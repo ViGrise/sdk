@@ -188,17 +188,23 @@ pub fn discovery_url(issuer: &str) -> String {
   )
 }
 
+/// The start of a body that is not one of the services' own answers.
+fn excerpt(body: &str) -> String {
+  body.trim().chars().take(200).collect()
+}
+
 async fn discover(http: &reqwest::Client, accounts_url: &str) -> Result<Discovery, LoginError> {
   let url = discovery_url(accounts_url);
-  http
-    .get(&url)
-    .send()
-    .await
-    .and_then(|response| response.error_for_status())
-    .map_err(http_error(&url))?
-    .json()
-    .await
-    .map_err(http_error(&url))
+  let response = http.get(&url).send().await.map_err(http_error(&url))?;
+  let status = response.status();
+  if !status.is_success() {
+    let body = response.text().await.map_err(http_error(&url))?;
+    return Err(LoginError::Accounts(format!(
+      "{url} answered HTTP {status}: {}",
+      excerpt(&body)
+    )));
+  }
+  response.json().await.map_err(http_error(&url))
 }
 
 /// Posts a token request; `Err(Ok(error))` is an OAuth error answer.
@@ -216,10 +222,13 @@ async fn token_request(
   if response.status().is_success() {
     return Ok(Ok(response.json().await.map_err(http_error(endpoint))?));
   }
+  let status = response.status();
   let body = response.text().await.map_err(http_error(endpoint))?;
-  Ok(Err(serde_json::from_str(&body).unwrap_or(OAuthError {
-    error: "server_error".into(),
-    error_description: Some(body),
+  Ok(Err(serde_json::from_str(&body).unwrap_or_else(|_| {
+    OAuthError {
+      error: "server_error".into(),
+      error_description: Some(format!("HTTP {status}: {}", excerpt(&body))),
+    }
   })))
 }
 
@@ -462,7 +471,7 @@ async fn sts_call<T: serde::de::DeserializeOwned>(
     },
     Err(_) => LoginError::Platform {
       code: status.as_u16().to_string(),
-      message: text,
+      message: excerpt(&text),
     },
   })
 }
@@ -480,6 +489,7 @@ pub async fn login(options: &LoginOptions, ui: &dyn Ui) -> Result<SessionProfile
     });
   }
   let http = reqwest::Client::builder()
+    .user_agent(concat!("vigrise-cli/", env!("CARGO_PKG_VERSION")))
     .timeout(Duration::from_secs(30))
     .build()
     .expect("reqwest client builds with static configuration");

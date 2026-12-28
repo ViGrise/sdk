@@ -452,3 +452,43 @@ async fn idle_connections_and_foreign_callbacks_do_not_stop_the_sign_in() {
   .unwrap();
   assert_eq!(session.access_key_id, "VGSTIDT1");
 }
+
+/// A proxy that refuses every request with a page of its own, and the agents it saw.
+async fn refusing_proxy() -> (String, Arc<Mutex<Vec<String>>>) {
+  let agents: Arc<Mutex<Vec<String>>> = Arc::default();
+  let seen = agents.clone();
+  let app = Router::new().fallback(move |headers: axum::http::HeaderMap| {
+    let agent = headers
+      .get(header::USER_AGENT)
+      .and_then(|value| value.to_str().ok())
+      .unwrap_or_default();
+    seen.lock().unwrap().push(agent.to_string());
+    async { (StatusCode::FORBIDDEN, "error code: 1010") }
+  });
+  let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+  let url = format!("http://{}", listener.local_addr().unwrap());
+  tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+  (url, agents)
+}
+
+#[tokio::test]
+async fn a_login_names_the_command_line_and_shows_what_a_proxy_answered() {
+  let (accounts_url, sts_url, _, _) = serve().await;
+  let (proxy, agents) = refusing_proxy().await;
+  let dir = tempfile::tempdir().unwrap();
+  // The proxy stands in front of the discovery, then of the role call.
+  for (accounts_url, sts_url) in [(&proxy, &sts_url), (&accounts_url, &proxy)] {
+    let user = FakeUser::default();
+    let error = login(&options(dir.path(), accounts_url, sts_url), &user)
+      .await
+      .unwrap_err()
+      .to_string();
+    assert!(
+      error.contains("403") && error.contains("error code: 1010"),
+      "{error}"
+    );
+  }
+  let agents = agents.lock().unwrap();
+  let expected = concat!("vigrise-cli/", env!("CARGO_PKG_VERSION"));
+  assert_eq!(*agents, [expected, expected]);
+}
