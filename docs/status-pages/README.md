@@ -172,11 +172,21 @@ the points. It takes its span as `from` and `to`, in Python as `from_` and `to`.
 ## Custom domains
 
 A custom domain is a subdomain such as `status.example.com`; a registrable domain
-itself is refused. Set a CNAME record for the host that points to
-`cname_target`, which is the same for every domain. The record must not be
-proxied: a proxied host answers with addresses of the proxy and shows no CNAME.
-`check_domain` looks the record up again, and `problem` names what it found:
-`no_record`, `wrong_target`, `proxied` or `lookup_failed`.
+itself is refused. Set one CNAME record for the host that points to
+`cname_target`, the address of the page (`<slug>.<pages domain>`). Do not proxy
+the record on your side: a proxied host answers with addresses of the proxy and
+shows no CNAME. After you change the slug of the page, point the record to the
+new target. `check_domain` checks the domain again, and `problem` names what it
+found:
+
+| `problem` | Meaning |
+| --- | --- |
+| `no_record` | The host has no CNAME record |
+| `wrong_target` | The record points elsewhere |
+| `proxied` | The host is proxied and shows no CNAME |
+| `lookup_failed` | The record could not be looked up |
+| `certificate` | Cloudflare has not issued a certificate for the host yet |
+| `provider` | Cloudflare could not be reached or refused the host |
 
 ## Webhooks
 
