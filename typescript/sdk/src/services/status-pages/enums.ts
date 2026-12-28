@@ -15,7 +15,9 @@ export type Language = Open<"en" | "vi">;
 export type Channel = Open<"email" | "webhook" | "slack" | "teams">;
 export type SubscriberState = Open<"pending" | "confirmed" | "unsubscribed">;
 export type DomainState = Open<"pending" | "active" | "failing" | "stopped">;
-export type DomainProblem = Open<"no_record" | "wrong_target" | "proxied" | "lookup_failed">;
+export type DomainProblem = Open<
+  "no_record" | "wrong_target" | "proxied" | "lookup_failed" | "certificate" | "provider"
+>;
 export type MetricSource = Open<"monitor" | "custom">;
 export type MonitorMethod = Open<"GET" | "HEAD">;
 export type PausedReason = Open<"limit">;

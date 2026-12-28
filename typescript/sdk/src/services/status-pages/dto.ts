@@ -395,7 +395,11 @@ export interface Domain extends Resource {
   /** A subdomain of the customer. */
   host: string;
   state: DomainState;
-  /** Target of the CNAME record to set for the host, the same for every domain. The record must not be proxied. */
+  /**
+   * Target of the one CNAME record to set for the host: the address of the page.
+   * The record must not be proxied, and needs the new target after the slug of
+   * the page changes.
+   */
   cnameTarget: string;
   checkedAt?: Date;
   /** What the last check found wrong. */
