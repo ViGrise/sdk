@@ -50,7 +50,8 @@ with StatusPagesClient(endpoint=endpoint) as status_pages:
 ## Open and resolve an incident
 
 An incident gives its components the statuses you name; resolving it returns them
-to automatic.
+to automatic. Subscribers are told of an incident, a maintenance and their
+messages unless `notify` is false.
 
 ```rust
 use vigrise::status_pages::*;
@@ -75,7 +76,7 @@ status_pages
     .create_incident_update(
         page_id,
         &incident.id,
-        &NewIncidentUpdate { state: IncidentState::Resolved, body: "Fixed.".into(), notify: true },
+        &NewIncidentUpdate { state: IncidentState::Resolved, body: "Fixed.".into() },
         &CreateIncidentUpdateOptions::default(),
     )
     .await?;
@@ -89,7 +90,7 @@ const incident = await statusPages.createIncident(pageId, {
   body: "We are looking into it.",
   components: [{ id: componentId, status: "partial_outage" }],
 });
-await statusPages.createIncidentUpdate(pageId, incident.id, { state: "resolved", body: "Fixed.", notify: true });
+await statusPages.createIncidentUpdate(pageId, incident.id, { state: "resolved", body: "Fixed." });
 ```
 
 ```python
@@ -103,9 +104,7 @@ incident = status_pages.create_incident(
     body="We are looking into it.",
     components=[AffectedComponent(component_id, "partial_outage")],
 )
-status_pages.create_incident_update(
-    page_id, incident.id, state="resolved", body="Fixed.", notify=True
-)
+status_pages.create_incident_update(page_id, incident.id, state="resolved", body="Fixed.")
 ```
 
 ## Change a field or clear it
@@ -152,37 +151,67 @@ form.
 | Maintenance | `list_maintenances`, `create_maintenance`, `get_maintenance`, `update_maintenance`, `delete_maintenance`, `create_maintenance_update`, `start_maintenance`, `complete_maintenance`, `cancel_maintenance` |
 | Monitors | `list_monitors`, `create_monitor`, `get_monitor`, `update_monitor`, `delete_monitor`, `list_check_results` |
 | Metrics | `list_metrics`, `create_metric`, `update_metric`, `delete_metric`, `put_metric_points`, `get_metric_points` |
-| Subscribers | `list_subscribers`, `create_subscriber`, `delete_subscriber`, `get_webhook_secret`, `rotate_webhook_secret` |
+| Subscribers | `list_subscribers`, `create_subscriber`, `delete_subscriber`, `rotate_subscriber_secret` |
 | Custom domains | `list_domains`, `create_domain`, `delete_domain`, `check_domain` |
 | Private pages | `list_audience_groups`, `create_audience_group`, `update_audience_group`, `delete_audience_group`, `list_visitors`, `create_visitor`, `update_visitor`, `delete_visitor` |
 | Project | `list_providers`, `list_audit_events`, `get_usage` |
 
-`get_metric_points` takes its span as `from` and `to` in Rust and TypeScript and
-as `start` and `end` in Python.
+A metric has a source: `custom` takes the points you send, `monitor` shows the
+latency of the monitor you name in `monitor_id`. `get_metric_points` averages
+the points per step of 60 to 86400 seconds, and answers the step it used with
+the points. It takes its span as `from` and `to` in Rust and TypeScript and as
+`start` and `end` in Python.
 
 ## Webhooks
 
-A page signs its webhooks with its own secret; `rotate_webhook_secret` creates or
-replaces it and returns it once. Verification follows Standard Webhooks and needs
-no credentials or network: it checks `webhook-id`, `webhook-timestamp` and
-`webhook-signature` against the raw body, refuses timestamps more than five
-minutes from the clock, and returns the event with its `data` as the service sent
-it.
+Every webhook subscriber has a signing secret of its own. Creating the
+subscriber answers it once as `secret`, and `rotate_subscriber_secret` replaces
+it; a visitor who subscribes on the page reads it on the page that confirms the
+subscription. Keep it when you receive it: no call reads it again. Debug output
+of the Rust and Python types leaves it out, as does logging the object in
+TypeScript.
+
+```ts
+const { id, secret } = await statusPages.createSubscriber(pageId, "webhook", "https://example.com/status-hook");
+```
+
+Verification follows Standard Webhooks and needs no credentials or network: it
+checks `webhook-id`, `webhook-timestamp` and `webhook-signature` against the raw
+body, refuses timestamps more than five minutes from the clock, and returns the
+event with typed data.
+
+| Type | Data |
+| --- | --- |
+| `subscription.confirm` | the page and `confirm_url` |
+| `incident.created`, `incident.updated`, `incident.resolved` | the page, the incident and `unsubscribe_url` |
+| `maintenance.scheduled`, `maintenance.started`, `maintenance.updated`, `maintenance.completed`, `maintenance.cancelled` | the page, the maintenance and `unsubscribe_url` |
+
+A receiver gets types added later with their data as sent, and should accept
+them.
 
 ```rust
-let event = vigrise::status_pages::verify_webhook(&secret, &headers, &raw_body)?;
-println!("{} {}", event.kind, event.data);
+use vigrise::status_pages::{WebhookData, verify_webhook};
+
+let event = verify_webhook(&secret, &headers, &raw_body)?;
+match event.data {
+    WebhookData::Incident(data) => println!("{} {}", event.kind, data.incident.title),
+    _ => println!("{}", event.kind),
+}
 ```
 
 ```ts
 import { verifyWebhook } from "@vigrise/sdk/status-pages";
+
 const event = await verifyWebhook(secret, request.headers, rawBody);
+if (event.kind === "incident") console.log(event.type, event.data.incident.title);
 ```
 
 ```python
-from vigrise.status_pages import verify_webhook
+from vigrise.status_pages import IncidentEventData, verify_webhook
 
 event = verify_webhook(secret, request.headers, raw_body)
+if isinstance(event.data, IncidentEventData):
+    print(event.type, event.data.incident.title)
 ```
 
 ## Errors and retries
@@ -191,7 +220,9 @@ Service errors carry the HTTP status, the `code` and `message` of the error
 envelope, and its extra fields, such as `quota` on limit refusals. Transport,
 signing and timeout failures are separate error types. Nothing is retried
 automatically; pass `idempotency_key` (`idempotencyKey`) to a call that creates
-something to repeat it safely.
+something to repeat it safely. A repeat answers the resource as it is, without a
+secret that is shown once; when the resource is gone, it fails with
+`IdempotencyReplayed`, whose `resource_id` names what the key created.
 
 ## Examples
 
