@@ -5,7 +5,7 @@ services in one crate, each service behind a Cargo feature. Requires Rust 1.85 (
 for the clients, Tokio.
 
 ```sh
-cargo add vigrise --features speech,storage
+cargo add vigrise --features speech,status-pages,storage
 ```
 
 ## Features

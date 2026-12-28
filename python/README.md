@@ -4,7 +4,7 @@ The ViGrise SDK for Python: request signing, credentials and clients for
 ViGrise services, each service in its own subpackage. Requires Python 3.9; the core has no dependencies.
 
 ```sh
-pip install "vigrise[speech,storage]"
+pip install "vigrise[speech,status-pages,storage]"
 ```
 
 | Extra | Pulls | For |

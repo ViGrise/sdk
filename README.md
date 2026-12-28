@@ -19,9 +19,9 @@ for each ViGrise service.
 
 | Language | Install | Requires | Guide |
 | --- | --- | --- | --- |
-| Rust | `cargo add vigrise --features speech,storage` | Rust 1.85, edition 2024 | [rust/vigrise](rust/vigrise/README.md) |
+| Rust | `cargo add vigrise --features speech,status-pages,storage` | Rust 1.85, edition 2024 | [rust/vigrise](rust/vigrise/README.md) |
 | TypeScript | `npm install @vigrise/sdk` | Node 24 | [typescript/sdk](typescript/sdk/README.md) |
-| Python | `pip install "vigrise[speech,storage]"` | Python 3.9 | [python](python/README.md) |
+| Python | `pip install "vigrise[speech,status-pages,storage]"` | Python 3.9 | [python](python/README.md) |
 | Command line | `cargo install vigrise-cli` | | [rust/vigrise-cli](rust/vigrise-cli/README.md) |
 
 ## Services
@@ -30,6 +30,7 @@ for each ViGrise service.
 | --- | --- | --- |
 | Auth | VGR4 signing, credentials, role sessions, sign-in from the command line | [docs/auth](docs/auth/README.md) |
 | Speech | Text to speech, voice cloning, jobs and webhooks | [docs/speech](docs/speech/README.md) |
+| Status Pages | Status pages, components, incidents, maintenance, monitors, subscribers and webhooks | [docs/status-pages](docs/status-pages/README.md) |
 | Storage | Buckets, objects, multipart uploads, presigned URLs | [docs/storage](docs/storage/README.md) |
 | Accounts | OAuth2 and OIDC sign-in, back-channel logout | [docs/accounts](docs/accounts/README.md) |
 
@@ -43,10 +44,11 @@ Details: [docs/auth](docs/auth/README.md#credentials).
 
 ## Endpoints
 
-Each service lives on `https://<service>-api.vigrise.com`. A client resolves its
+A service lives on `https://<service>-api.vigrise.com`. A client resolves its
 endpoint from its `endpoint` argument, then `VIGRISE_ENDPOINT_URL_<SERVICE>`
 (for example `VIGRISE_ENDPOINT_URL_SPEECH`), then `VIGRISE_ENDPOINT_URL` for
-every service, then that default.
+every service, then that default. Status Pages has no default: give its client
+an address.
 
 ## Contributing
 

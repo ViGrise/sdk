@@ -91,7 +91,7 @@ Temporary credentials of a role session (`VGST...`) also carry a session token:
 
 ## Endpoints
 
-Each service lives on `https://<service>-api.vigrise.com` (`speech-api`,
+A service lives on `https://<service>-api.vigrise.com` (`speech-api`,
 `storage-api`, `sts-api`). A client resolves its endpoint in this order:
 
 1. The `endpoint` argument.
@@ -99,6 +99,9 @@ Each service lives on `https://<service>-api.vigrise.com` (`speech-api`,
    or `VIGRISE_ENDPOINT_URL_STS` (the service name in upper case, `-` as `_`).
 3. `VIGRISE_ENDPOINT_URL`, which points every service at one endpoint.
 4. The default host.
+
+[Status Pages](../status-pages/README.md) has no default host: its client needs
+one of the first three.
 
 Empty values count as unset. The resolver is `vigrise::auth::endpoint` in Rust,
 `resolveEndpoint` in `@vigrise/sdk/auth` and `vigrise.auth.endpoint` in Python.
