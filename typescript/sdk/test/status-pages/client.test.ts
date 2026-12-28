@@ -235,6 +235,10 @@ describe("StatusPagesClient", () => {
 
     reply = answer("list:check_result");
     expect((await client.listCheckResults("pg_1", "mon_1")).data[0]!.at).toEqual(at);
+    reply = answer("domain");
+    const domain = await client.checkDomain("pg_1", "dom_1");
+    expect([domain.problem, domain.cnameTarget]).toEqual(["proxied", "cname.pages.test"]);
+    expect(domain).not.toHaveProperty("txtName");
     reply = answer("points");
     expect(await client.getMetricPoints("pg_1", "met_1")).toEqual({ stepSeconds: 300, points: [{ at, value: 1.5 }] });
     reply = answer("usage");
@@ -270,11 +274,24 @@ describe("StatusPagesClient", () => {
 
   it("raises the code and the quota of a refusal", async () => {
     const { client } = await statusPages(() =>
-      jsonReply({ error: { code: "LimitExceeded", message: "too many", quota: { limit: 1 } } }, 429),
+      jsonReply(
+        {
+          error: {
+            code: "LimitExceeded",
+            message: "too many",
+            quota: { service: "status-pages", code: "pages", value: 1 },
+          },
+        },
+        429,
+      ),
     );
     const error = await client.createPage("Acme", "acme").catch((e) => e);
     expect(error).toBeInstanceOf(StatusPagesServiceError);
-    expect(error).toMatchObject({ status: 429, code: "LimitExceeded", details: { quota: { limit: 1 } } });
+    expect(error).toMatchObject({
+      status: 429,
+      code: "LimitExceeded",
+      details: { quota: { service: "status-pages", code: "pages", value: 1 } },
+    });
   });
 
   it("needs an address, from the option or the environment", async () => {

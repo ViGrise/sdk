@@ -2,6 +2,7 @@ import type {
   Channel,
   CheckError,
   ComponentStatus,
+  DomainProblem,
   DomainState,
   Impact,
   IncidentFilter,
@@ -168,7 +169,7 @@ export interface NewIncident {
   state: IncidentState;
   /** Text of the first message. */
   body: string;
-  components: AffectedComponent[];
+  components?: AffectedComponent[];
 }
 
 export interface CreateIncidentOptions extends CreateOptions {
@@ -209,7 +210,9 @@ export interface IncidentTemplate extends Resource {
   componentIds: string[];
 }
 
-export type NewIncidentTemplate = Omit<IncidentTemplate, keyof Resource>;
+export type NewIncidentTemplate = Omit<IncidentTemplate, keyof Resource | "componentIds"> & {
+  componentIds?: string[];
+};
 export type UpdateIncidentTemplateOptions = Partial<NewIncidentTemplate>;
 
 export interface MaintenanceUpdate extends Resource {
@@ -229,7 +232,7 @@ export interface NewMaintenance {
   title: string;
   startsAt: Date;
   endsAt: Date;
-  componentIds: string[];
+  componentIds?: string[];
   /** Text of the announcement. */
   body: string;
 }
@@ -388,13 +391,14 @@ export interface WebhookSecret {
 }
 
 export interface Domain extends Resource {
+  /** A subdomain of the customer. */
   host: string;
   state: DomainState;
+  /** Target of the CNAME record to set for the host, the same for every domain. The record must not be proxied. */
   cnameTarget: string;
-  txtName: string;
-  txtValue: string;
   checkedAt?: Date;
-  problem?: string;
+  /** What the last check found wrong. */
+  problem?: DomainProblem;
 }
 
 export interface AudienceGroup extends Resource {
