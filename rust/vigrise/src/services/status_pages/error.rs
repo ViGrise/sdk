@@ -24,6 +24,10 @@ pub enum StatusPagesError {
   /// set `VIGRISE_ENDPOINT_URL_STATUS_PAGES`.
   #[error("no endpoint: call with_endpoint or set VIGRISE_ENDPOINT_URL_STATUS_PAGES")]
   MissingEndpoint,
+  /// An id is empty, `.` or `..`, which would change the route of the request;
+  /// nothing was sent.
+  #[error("an id is empty, `.` or `..`")]
+  InvalidId,
   /// The request could not be sent, or the answer could not be read.
   #[error("request failed: {0}")]
   Transport(String),

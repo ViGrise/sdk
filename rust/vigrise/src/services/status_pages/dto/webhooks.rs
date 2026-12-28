@@ -21,7 +21,7 @@ pub struct WebhookEvent {
 }
 
 /// The data of a webhook, by the kind of its message.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum WebhookData {
   /// `subscription.confirm`.
@@ -33,6 +33,28 @@ pub enum WebhookData {
   Maintenance(MaintenanceEventData),
   /// The data of a message this version of the SDK does not know, as sent.
   Other(Value),
+}
+
+/// The links of a message that carry a token of the receiver.
+const TOKEN_LINKS: [&str; 2] = ["confirm_url", "unsubscribe_url"];
+
+impl std::fmt::Debug for WebhookData {
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    match self {
+      Self::SubscriptionConfirm(data) => f.debug_tuple("SubscriptionConfirm").field(data).finish(),
+      Self::Incident(data) => f.debug_tuple("Incident").field(data).finish(),
+      Self::Maintenance(data) => f.debug_tuple("Maintenance").field(data).finish(),
+      Self::Other(data) => {
+        let mut shown = data.clone();
+        for link in TOKEN_LINKS {
+          if let Some(value) = shown.get_mut(link) {
+            *value = Value::from("<redacted>");
+          }
+        }
+        f.debug_tuple("Other").field(&shown).finish()
+      }
+    }
+  }
 }
 
 impl WebhookData {
@@ -65,12 +87,21 @@ pub struct WebhookPage {
 }
 
 /// Asks the receiver to confirm the subscription.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Deserialize)]
 pub struct SubscriptionConfirmData {
   /// The page.
   pub page: WebhookPage,
   /// Where the subscription is confirmed.
   pub confirm_url: String,
+}
+
+impl std::fmt::Debug for SubscriptionConfirmData {
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    f.debug_struct("SubscriptionConfirmData")
+      .field("page", &self.page)
+      .field("confirm_url", &"<redacted>")
+      .finish()
+  }
 }
 
 /// A component an incident affects.
@@ -122,7 +153,7 @@ pub struct WebhookIncident {
 }
 
 /// An incident was opened, changed or resolved.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Deserialize)]
 pub struct IncidentEventData {
   /// The page.
   pub page: WebhookPage,
@@ -130,6 +161,16 @@ pub struct IncidentEventData {
   pub incident: WebhookIncident,
   /// Where the receiver leaves.
   pub unsubscribe_url: String,
+}
+
+impl std::fmt::Debug for IncidentEventData {
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    f.debug_struct("IncidentEventData")
+      .field("page", &self.page)
+      .field("incident", &self.incident)
+      .field("unsubscribe_url", &"<redacted>")
+      .finish()
+  }
 }
 
 /// A component a maintenance affects.
@@ -174,7 +215,7 @@ pub struct WebhookMaintenance {
 }
 
 /// A maintenance was announced or moved on.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Deserialize)]
 pub struct MaintenanceEventData {
   /// The page.
   pub page: WebhookPage,
@@ -182,4 +223,14 @@ pub struct MaintenanceEventData {
   pub maintenance: WebhookMaintenance,
   /// Where the receiver leaves.
   pub unsubscribe_url: String,
+}
+
+impl std::fmt::Debug for MaintenanceEventData {
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    f.debug_struct("MaintenanceEventData")
+      .field("page", &self.page)
+      .field("maintenance", &self.maintenance)
+      .field("unsubscribe_url", &"<redacted>")
+      .finish()
+  }
 }

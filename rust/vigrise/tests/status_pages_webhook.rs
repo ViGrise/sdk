@@ -84,6 +84,21 @@ fn every_message_type_has_its_typed_data() {
 }
 
 #[test]
+fn debug_output_holds_no_link_that_carries_a_token() {
+  for message in messages() {
+    let mut message = message;
+    for field in ["confirm_url", "unsubscribe_url"] {
+      if message["data"].get(field).is_some() || message["type"] == "component.added_later" {
+        message["data"][field] = json!("https://acme.pages.test/subscriptions/t0ken");
+      }
+    }
+    let body = message.to_string();
+    let shown = format!("{:?}", deliver(&body, &body).unwrap());
+    assert!(!shown.contains("t0ken"), "{shown}");
+  }
+}
+
+#[test]
 fn a_changed_body_is_refused() {
   let body = json!({"id": "evt_1", "type": "x", "timestamp": "2026-12-29T10:00:00Z", "data": {}});
   let body = body.to_string();

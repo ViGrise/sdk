@@ -40,6 +40,7 @@ pub struct Maintenance {
 }
 
 /// A maintenance to schedule.
+#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct NewMaintenance {
   /// Title.
@@ -52,6 +53,24 @@ pub struct NewMaintenance {
   pub component_ids: Vec<String>,
   /// Text of the announcement.
   pub body: String,
+}
+
+impl NewMaintenance {
+  /// The required fields; `component_ids` starts empty.
+  pub fn new(
+    title: impl Into<String>,
+    starts_at: DateTime<Utc>,
+    ends_at: DateTime<Utc>,
+    body: impl Into<String>,
+  ) -> Self {
+    Self {
+      title: title.into(),
+      starts_at,
+      ends_at,
+      body: body.into(),
+      component_ids: Default::default(),
+    }
+  }
 }
 
 /// Options of a new maintenance.

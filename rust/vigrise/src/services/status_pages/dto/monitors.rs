@@ -48,6 +48,7 @@ pub struct Monitor {
 }
 
 /// A monitor to create.
+#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct NewMonitor {
   /// Name.
@@ -56,6 +57,21 @@ pub struct NewMonitor {
   pub component_id: String,
   /// Address it requests.
   pub url: String,
+}
+
+impl NewMonitor {
+  /// The required fields.
+  pub fn new(
+    name: impl Into<String>,
+    component_id: impl Into<String>,
+    url: impl Into<String>,
+  ) -> Self {
+    Self {
+      name: name.into(),
+      component_id: component_id.into(),
+      url: url.into(),
+    }
+  }
 }
 
 /// The optional fields of a new monitor; the service has a default for each.

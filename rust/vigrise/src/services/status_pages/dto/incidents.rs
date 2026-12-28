@@ -61,6 +61,7 @@ pub struct Incident {
 }
 
 /// An incident to open.
+#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct NewIncident {
   /// Title.
@@ -73,6 +74,24 @@ pub struct NewIncident {
   pub body: String,
   /// The components it affects; may be empty.
   pub components: Vec<AffectedComponent>,
+}
+
+impl NewIncident {
+  /// The required fields; `components` starts empty.
+  pub fn new(
+    title: impl Into<String>,
+    impact: Impact,
+    state: IncidentState,
+    body: impl Into<String>,
+  ) -> Self {
+    Self {
+      title: title.into(),
+      impact,
+      state,
+      body: body.into(),
+      components: Default::default(),
+    }
+  }
 }
 
 /// Options of a new incident.
@@ -112,12 +131,23 @@ pub struct UpdateIncidentOptions {
 }
 
 /// A message to add to an incident.
+#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct NewIncidentUpdate {
   /// State of the incident from now; `Resolved` resolves it.
   pub state: IncidentState,
   /// Plain text.
   pub body: String,
+}
+
+impl NewIncidentUpdate {
+  /// The required fields.
+  pub fn new(state: IncidentState, body: impl Into<String>) -> Self {
+    Self {
+      state,
+      body: body.into(),
+    }
+  }
 }
 
 /// Options of a new incident message.
@@ -158,6 +188,7 @@ pub struct IncidentTemplate {
 }
 
 /// A template to save.
+#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct NewIncidentTemplate {
   /// Name of the template.
@@ -172,6 +203,26 @@ pub struct NewIncidentTemplate {
   pub body: String,
   /// Components it affects; may be empty.
   pub component_ids: Vec<String>,
+}
+
+impl NewIncidentTemplate {
+  /// The required fields; `component_ids` starts empty.
+  pub fn new(
+    name: impl Into<String>,
+    title: impl Into<String>,
+    impact: Impact,
+    state: IncidentState,
+    body: impl Into<String>,
+  ) -> Self {
+    Self {
+      name: name.into(),
+      title: title.into(),
+      impact,
+      state,
+      body: body.into(),
+      component_ids: Default::default(),
+    }
+  }
 }
 
 /// Options of a new template.

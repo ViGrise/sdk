@@ -261,15 +261,18 @@ async fn call(c: &StatusPagesClient, operation: &str) -> Result<(), StatusPagesE
     "create_incident" => done(
       c.create_incident(
         p,
-        &NewIncident {
-          title: "Errors".into(),
-          impact: Impact::Major,
-          state: IncidentState::Investigating,
-          body: "Looking".into(),
-          components: vec![AffectedComponent {
+        &{
+          let mut incident = NewIncident::new(
+            "Errors",
+            Impact::Major,
+            IncidentState::Investigating,
+            "Looking",
+          );
+          incident.components = vec![AffectedComponent {
             id: "cmp_1".into(),
             status: ComponentStatus::PartialOutage,
-          }],
+          }];
+          incident
         },
         &CreateIncidentOptions {
           notify: Some(false),
@@ -296,10 +299,7 @@ async fn call(c: &StatusPagesClient, operation: &str) -> Result<(), StatusPagesE
       c.create_incident_update(
         p,
         "inc_1",
-        &NewIncidentUpdate {
-          state: IncidentState::Resolved,
-          body: "Fixed".into(),
-        },
+        &NewIncidentUpdate::new(IncidentState::Resolved, "Fixed"),
         &CreateIncidentUpdateOptions {
           notify: Some(true),
           idempotency_key: key(),
@@ -316,12 +316,10 @@ async fn call(c: &StatusPagesClient, operation: &str) -> Result<(), StatusPagesE
     "create_maintenance" => done(
       c.create_maintenance(
         p,
-        &NewMaintenance {
-          title: "Upgrade".into(),
-          starts_at: at,
-          ends_at: later,
-          component_ids: vec!["cmp_1".into()],
-          body: "Planned".into(),
+        &{
+          let mut maintenance = NewMaintenance::new("Upgrade", at, later, "Planned");
+          maintenance.component_ids = vec!["cmp_1".into()];
+          maintenance
         },
         &CreateMaintenanceOptions {
           notify: Some(false),
@@ -362,13 +360,16 @@ async fn call(c: &StatusPagesClient, operation: &str) -> Result<(), StatusPagesE
     "create_incident_template" => done(
       c.create_incident_template(
         p,
-        &NewIncidentTemplate {
-          name: "Outage".into(),
-          title: "API down".into(),
-          impact: Impact::Critical,
-          state: IncidentState::Investigating,
-          body: "We look".into(),
-          component_ids: vec!["cmp_1".into()],
+        &{
+          let mut template = NewIncidentTemplate::new(
+            "Outage",
+            "API down",
+            Impact::Critical,
+            IncidentState::Investigating,
+            "We look",
+          );
+          template.component_ids = vec!["cmp_1".into()];
+          template
         },
         &CreateIncidentTemplateOptions {
           idempotency_key: key(),
@@ -392,11 +393,7 @@ async fn call(c: &StatusPagesClient, operation: &str) -> Result<(), StatusPagesE
     "create_monitor" => done(
       c.create_monitor(
         p,
-        &NewMonitor {
-          name: "Health".into(),
-          component_id: "cmp_1".into(),
-          url: "https://acme.test/health".into(),
-        },
+        &NewMonitor::new("Health", "cmp_1", "https://acme.test/health"),
         &CreateMonitorOptions {
           method: Some(MonitorMethod::Head),
           expected_status: Some(vec!["2xx".into(), "301".into()]),
@@ -765,4 +762,23 @@ fn monitor_headers_are_not_shown_in_debug_output() {
     shown.contains("authorization") && !shown.contains("t0ken"),
     "{shown}"
   );
+}
+
+#[tokio::test]
+async fn an_id_that_would_change_the_route_is_refused_before_sending() {
+  let fake = fake().await;
+  let client = client(&fake);
+  for id in ["", ".", ".."] {
+    for error in [
+      client.get_page(id).await.unwrap_err(),
+      client.delete_component("pg_1", id).await.unwrap_err(),
+      client.start_maintenance("pg_1", id).await.unwrap_err(),
+    ] {
+      assert!(
+        matches!(error, StatusPagesError::InvalidId),
+        "{id:?}: {error:?}"
+      );
+    }
+  }
+  assert!(fake.shared.seen.lock().unwrap().is_empty());
 }

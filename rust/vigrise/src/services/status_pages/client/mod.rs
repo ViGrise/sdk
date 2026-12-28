@@ -121,6 +121,15 @@ impl StatusPagesClient {
     body: Bytes,
     idempotency_key: Option<&str>,
   ) -> Result<reqwest::Response, StatusPagesError> {
+    // A URL drops or folds these segments, so the request would reach another route.
+    let path = target.split('?').next().unwrap_or_default();
+    if path
+      .split('/')
+      .skip(1)
+      .any(|segment| matches!(segment, "" | "." | ".."))
+    {
+      return Err(StatusPagesError::InvalidId);
+    }
     if !self.has_endpoint {
       return Err(StatusPagesError::MissingEndpoint);
     }
