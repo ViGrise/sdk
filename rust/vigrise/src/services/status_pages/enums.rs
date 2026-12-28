@@ -179,6 +179,10 @@ open_enum! {
     Proxied => "proxied",
     /// The record could not be looked up.
     LookupFailed => "lookup_failed",
+    /// Cloudflare has not issued a certificate for the host yet.
+    Certificate => "certificate",
+    /// Cloudflare could not be reached or refused the host.
+    Provider => "provider",
   }
 }
 

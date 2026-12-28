@@ -688,7 +688,18 @@ async fn answers_become_typed_objects() {
   fake.answer(200, answer(&vectors, "domain").1);
   let domain = client.check_domain("pg_1", "dom_1").await.unwrap();
   assert_eq!(domain.problem, Some(DomainProblem::Proxied));
-  assert_eq!(domain.cname_target, "cname.pages.test");
+  assert_eq!(domain.cname_target, "acme.pages.test");
+
+  for (sent, known) in [
+    ("certificate", DomainProblem::Certificate),
+    ("provider", DomainProblem::Provider),
+  ] {
+    let mut domain = vectors["objects"]["domain"].clone();
+    domain["problem"] = json!(sent);
+    fake.answer(200, domain);
+    let domain = client.check_domain("pg_1", "dom_1").await.unwrap();
+    assert_eq!(domain.problem, Some(known));
+  }
 
   fake.answer(200, answer(&vectors, "list:audit_event").1);
   let events = client.list_audit_events("pg_1", &list).await.unwrap();

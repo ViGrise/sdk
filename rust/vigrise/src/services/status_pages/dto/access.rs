@@ -12,8 +12,9 @@ pub struct Domain {
   pub host: String,
   /// Whether it serves.
   pub state: DomainState,
-  /// Target of the CNAME record to set for the host, the same for every domain.
-  /// The record must not be proxied.
+  /// Target of the one CNAME record to set for the host: the address of the
+  /// page. The record must not be proxied, and needs the new target after the
+  /// slug of the page changes.
   pub cname_target: String,
   /// Time of the last check.
   #[serde(default)]
