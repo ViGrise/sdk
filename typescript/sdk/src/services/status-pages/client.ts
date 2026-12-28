@@ -107,7 +107,7 @@ const timed = <T>(entry: { at: string | Date }): T => ({ ...entry, at: new Date(
 
 const REDACT = Symbol.for("nodejs.util.inspect.custom");
 
-/** Keeps the one-time secret of an answer out of what `console.log` and `util.inspect` show. */
+/** Keeps the one-time secret of an answer out of what Node's `console.log` and `util.inspect` show. */
 function hideSecret<T extends { secret?: string }>(answer: T): T {
   if (answer.secret === undefined) return answer;
   return Object.defineProperty(answer, REDACT, { value: () => ({ ...answer, secret: "<redacted>" }) });
@@ -133,7 +133,15 @@ export class StatusPagesClient {
     });
   }
 
-  private send(call: Call): Promise<Response> {
+  private async send(call: Call): Promise<Response> {
+    // A URL drops or folds these segments, so the request would reach another route.
+    if (
+      call.path
+        .split("/")
+        .slice(1)
+        .some((part) => part === "" || part === "." || part === "..")
+    )
+      throw new StatusPagesError("an id is empty, `.` or `..`");
     const headers: Record<string, string> = {};
     let body: string | Uint8Array | undefined;
     if (call.json !== undefined) {

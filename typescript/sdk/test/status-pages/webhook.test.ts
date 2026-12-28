@@ -30,7 +30,7 @@ const signedHeaders = (body: string) => ({
 });
 
 function check(event: WebhookEvent, sent: any) {
-  switch (event.kind) {
+  switch (event.subject) {
     case "subscription":
       expect(event.type).toBe("subscription.confirm");
       expect(event.data.confirmUrl).toBe(sent.data.confirm_url);
@@ -60,6 +60,23 @@ describe("verifyWebhook", () => {
     const event = await verifyWebhook(secret, signedHeaders(body), body, { now });
     expect([event.id, event.type, event.timestamp]).toEqual(["evt_1", message.type, at]);
     check(event, message);
+  });
+
+  const valid = { id: "evt_1", type: "incident.created", timestamp: "2026-12-29T10:00:00Z", data: {} };
+  it.each([
+    ["null", "null"],
+    ["a list", "[]"],
+    ["no type", JSON.stringify({ ...valid, type: undefined })],
+    ["a number as the type", JSON.stringify({ ...valid, type: 1 })],
+    ["no timestamp", JSON.stringify({ ...valid, timestamp: undefined })],
+    ["a timestamp that is no time", JSON.stringify({ ...valid, timestamp: "soon" })],
+    ["no data", JSON.stringify({ ...valid, data: undefined })],
+    ["null data", JSON.stringify({ ...valid, data: null })],
+    ["a list as data", JSON.stringify({ ...valid, data: [] })],
+  ])("refuses a signed body with %s", async (_, body) => {
+    const error = await verifyWebhook(secret, signedHeaders(body), body, { now }).catch((e) => e);
+    expect(error).toBeInstanceOf(WebhookVerificationError);
+    expect(error.reason).toBe("payload");
   });
 
   it("refuses a changed body with an error of this client", async () => {

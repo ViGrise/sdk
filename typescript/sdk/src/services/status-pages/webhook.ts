@@ -35,7 +35,9 @@ export async function verifyWebhookSignature(
   await verifySignature(secret, headers, rawBody, options, refuse);
 }
 
-const KINDS: Record<string, "subscription" | "incident" | "maintenance"> = {
+const isObject = (value: unknown) => typeof value === "object" && value !== null && !Array.isArray(value);
+
+const SUBJECTS: Record<string, "subscription" | "incident" | "maintenance"> = {
   "subscription.confirm": "subscription",
   "incident.created": "incident",
   "incident.updated": "incident",
@@ -56,12 +58,15 @@ export async function verifyWebhook(
 ): Promise<WebhookEvent> {
   await verifyWebhookSignature(secret, headers, rawBody, options);
   const body = parseBody(rawBody, refuse);
-  const kind = Object.hasOwn(KINDS, body.type) ? KINDS[body.type]! : "unknown";
+  const timestamp = new Date(typeof body?.timestamp === "string" ? body.timestamp : NaN);
+  if (typeof body?.type !== "string" || Number.isNaN(timestamp.getTime()) || !isObject(body.data))
+    throw refuse("payload", "the webhook body is not an event");
+  const subject = Object.hasOwn(SUBJECTS, body.type) ? SUBJECTS[body.type]! : "unknown";
   return {
     id: header(headers, "webhook-id", refuse),
     type: body.type,
-    timestamp: new Date(body.timestamp),
-    kind,
-    data: kind === "unknown" ? body.data : camelize(body.data),
+    timestamp,
+    subject,
+    data: subject === "unknown" ? body.data : camelize(body.data),
   } as WebhookEvent;
 }

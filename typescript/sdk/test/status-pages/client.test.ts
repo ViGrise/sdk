@@ -294,6 +294,19 @@ describe("StatusPagesClient", () => {
     });
   });
 
+  it.each(["", ".", ".."])("refuses the id %j before anything is sent", async (bad) => {
+    const { server, client } = await statusPages(() => answer("page"));
+    const calls = [
+      client.getPage(bad),
+      client.deleteComponent("pg_1", bad),
+      client.startMaintenance("pg_1", bad),
+      client.getMetricPoints("pg_1", bad),
+      client.listCheckResults("pg_1", bad),
+    ];
+    for (const refused of calls) await expect(refused).rejects.toBeInstanceOf(StatusPagesError);
+    expect(server.requests).toEqual([]);
+  });
+
   it("needs an address, from the option or the environment", async () => {
     vi.stubEnv("VIGRISE_ENDPOINT_URL", "");
     vi.stubEnv("VIGRISE_ENDPOINT_URL_STATUS_PAGES", "");

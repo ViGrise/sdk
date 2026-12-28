@@ -374,8 +374,9 @@ export interface Subscriber extends Resource {
   confirmedAt?: Date;
   /**
    * The secret that signs its webhooks, in the answer that creates a webhook
-   * subscriber and in no other; a repeated creation leaves it out. Logging the
-   * subscriber does not show it.
+   * subscriber and in no other; a repeated creation leaves it out. Node's
+   * `console.log` and `util.inspect` do not show it; `JSON.stringify` and a
+   * browser console do.
    */
   secret?: string;
 }
@@ -514,16 +515,20 @@ export interface MaintenanceEventData {
   unsubscribeUrl: string;
 }
 
-/** A verified webhook; `kind` tells which data `type` carries. */
+/** A verified webhook; `subject` tells which data `type` carries. */
 export type WebhookEvent = {
   /** Id of the delivery, from the `webhook-id` header. */
   id: string;
   timestamp: Date;
 } & (
-  | { kind: "subscription"; type: "subscription.confirm"; data: SubscriptionConfirmData }
-  | { kind: "incident"; type: "incident.created" | "incident.updated" | "incident.resolved"; data: IncidentEventData }
+  | { subject: "subscription"; type: "subscription.confirm"; data: SubscriptionConfirmData }
   | {
-      kind: "maintenance";
+      subject: "incident";
+      type: "incident.created" | "incident.updated" | "incident.resolved";
+      data: IncidentEventData;
+    }
+  | {
+      subject: "maintenance";
       type:
         | "maintenance.scheduled"
         | "maintenance.started"
@@ -533,5 +538,5 @@ export type WebhookEvent = {
       data: MaintenanceEventData;
     }
   /** A message this version of the SDK does not know; `data` is as the service sent it. */
-  | { kind: "unknown"; type: string; data: unknown }
+  | { subject: "unknown"; type: string; data: unknown }
 );
