@@ -12,7 +12,7 @@ use crate::common::webhook::header;
 pub use crate::common::webhook::{
   DEFAULT_TOLERANCE, SECRET_PREFIX, WebhookError, verify_signature_at,
 };
-use crate::status_pages::dto::WebhookEvent;
+use crate::status_pages::dto::{WebhookData, WebhookEvent};
 
 /// Verifies a webhook and parses its event. `raw_body` is the request body as
 /// received, before any JSON parsing.
@@ -33,11 +33,13 @@ pub fn verify_webhook_at(
   }
   let body: Body = serde_json::from_slice(raw_body)
     .map_err(|error| WebhookError::InvalidPayload(error.to_string()))?;
+  let data = WebhookData::read(&body.kind, body.data)
+    .map_err(|error| WebhookError::InvalidPayload(error.to_string()))?;
   Ok(WebhookEvent {
     id: header(headers, "webhook-id")?.to_string(),
     kind: body.kind,
     timestamp: body.timestamp,
-    data: body.data,
+    data,
   })
 }
 

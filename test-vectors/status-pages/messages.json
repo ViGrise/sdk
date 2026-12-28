@@ -1,0 +1,312 @@
+{
+  "description": "Bodies of Status Pages webhooks, one for each message type and one of a type the SDKs do not know.",
+  "messages": [
+    {
+      "id": "evt_1",
+      "type": "subscription.confirm",
+      "timestamp": "2026-12-29T10:00:00Z",
+      "data": {
+        "page": {
+          "id": "pg_1",
+          "name": "Acme",
+          "url": "https://acme.pages.test"
+        },
+        "confirm_url": "https://acme.pages.test/subscriptions/c"
+      }
+    },
+    {
+      "id": "evt_1",
+      "type": "incident.created",
+      "timestamp": "2026-12-29T10:00:00Z",
+      "data": {
+        "page": {
+          "id": "pg_1",
+          "name": "Acme",
+          "url": "https://acme.pages.test"
+        },
+        "incident": {
+          "id": "inc_1",
+          "title": "Errors",
+          "impact": "major",
+          "state": "investigating",
+          "started_at": "2026-12-29T10:00:00Z",
+          "resolved_at": null,
+          "url": "https://acme.pages.test/incidents/inc_1",
+          "components": [
+            {
+              "id": "cmp_1",
+              "name": "API",
+              "status": "partial_outage"
+            }
+          ],
+          "updates": [
+            {
+              "id": "upd_1",
+              "state": "investigating",
+              "body": "Looking",
+              "created_at": "2026-12-29T10:00:00Z"
+            }
+          ]
+        },
+        "unsubscribe_url": "https://acme.pages.test/subscriptions/t"
+      }
+    },
+    {
+      "id": "evt_1",
+      "type": "incident.updated",
+      "timestamp": "2026-12-29T10:00:00Z",
+      "data": {
+        "page": {
+          "id": "pg_1",
+          "name": "Acme",
+          "url": "https://acme.pages.test"
+        },
+        "incident": {
+          "id": "inc_1",
+          "title": "Errors",
+          "impact": "major",
+          "state": "investigating",
+          "started_at": "2026-12-29T10:00:00Z",
+          "resolved_at": null,
+          "url": "https://acme.pages.test/incidents/inc_1",
+          "components": [
+            {
+              "id": "cmp_1",
+              "name": "API",
+              "status": "partial_outage"
+            }
+          ],
+          "updates": [
+            {
+              "id": "upd_1",
+              "state": "investigating",
+              "body": "Looking",
+              "created_at": "2026-12-29T10:00:00Z"
+            }
+          ]
+        },
+        "unsubscribe_url": "https://acme.pages.test/subscriptions/t"
+      }
+    },
+    {
+      "id": "evt_1",
+      "type": "incident.resolved",
+      "timestamp": "2026-12-29T10:00:00Z",
+      "data": {
+        "page": {
+          "id": "pg_1",
+          "name": "Acme",
+          "url": "https://acme.pages.test"
+        },
+        "incident": {
+          "id": "inc_1",
+          "title": "Errors",
+          "impact": "major",
+          "state": "investigating",
+          "started_at": "2026-12-29T10:00:00Z",
+          "resolved_at": null,
+          "url": "https://acme.pages.test/incidents/inc_1",
+          "components": [
+            {
+              "id": "cmp_1",
+              "name": "API",
+              "status": "partial_outage"
+            }
+          ],
+          "updates": [
+            {
+              "id": "upd_1",
+              "state": "investigating",
+              "body": "Looking",
+              "created_at": "2026-12-29T10:00:00Z"
+            }
+          ]
+        },
+        "unsubscribe_url": "https://acme.pages.test/subscriptions/t"
+      }
+    },
+    {
+      "id": "evt_1",
+      "type": "maintenance.scheduled",
+      "timestamp": "2026-12-29T10:00:00Z",
+      "data": {
+        "page": {
+          "id": "pg_1",
+          "name": "Acme",
+          "url": "https://acme.pages.test"
+        },
+        "maintenance": {
+          "id": "mnt_1",
+          "title": "Upgrade",
+          "state": "scheduled",
+          "starts_at": "2026-12-29T10:00:00Z",
+          "ends_at": "2026-12-29T11:00:00Z",
+          "url": "https://acme.pages.test/maintenances/mnt_1",
+          "components": [
+            {
+              "id": "cmp_1",
+              "name": "API"
+            }
+          ],
+          "updates": [
+            {
+              "id": "upd_2",
+              "body": "Planned",
+              "created_at": "2026-12-29T10:00:00Z"
+            }
+          ]
+        },
+        "unsubscribe_url": "https://acme.pages.test/subscriptions/t"
+      }
+    },
+    {
+      "id": "evt_1",
+      "type": "maintenance.started",
+      "timestamp": "2026-12-29T10:00:00Z",
+      "data": {
+        "page": {
+          "id": "pg_1",
+          "name": "Acme",
+          "url": "https://acme.pages.test"
+        },
+        "maintenance": {
+          "id": "mnt_1",
+          "title": "Upgrade",
+          "state": "scheduled",
+          "starts_at": "2026-12-29T10:00:00Z",
+          "ends_at": "2026-12-29T11:00:00Z",
+          "url": "https://acme.pages.test/maintenances/mnt_1",
+          "components": [
+            {
+              "id": "cmp_1",
+              "name": "API"
+            }
+          ],
+          "updates": [
+            {
+              "id": "upd_2",
+              "body": "Planned",
+              "created_at": "2026-12-29T10:00:00Z"
+            }
+          ]
+        },
+        "unsubscribe_url": "https://acme.pages.test/subscriptions/t"
+      }
+    },
+    {
+      "id": "evt_1",
+      "type": "maintenance.updated",
+      "timestamp": "2026-12-29T10:00:00Z",
+      "data": {
+        "page": {
+          "id": "pg_1",
+          "name": "Acme",
+          "url": "https://acme.pages.test"
+        },
+        "maintenance": {
+          "id": "mnt_1",
+          "title": "Upgrade",
+          "state": "scheduled",
+          "starts_at": "2026-12-29T10:00:00Z",
+          "ends_at": "2026-12-29T11:00:00Z",
+          "url": "https://acme.pages.test/maintenances/mnt_1",
+          "components": [
+            {
+              "id": "cmp_1",
+              "name": "API"
+            }
+          ],
+          "updates": [
+            {
+              "id": "upd_2",
+              "body": "Planned",
+              "created_at": "2026-12-29T10:00:00Z"
+            }
+          ]
+        },
+        "unsubscribe_url": "https://acme.pages.test/subscriptions/t"
+      }
+    },
+    {
+      "id": "evt_1",
+      "type": "maintenance.completed",
+      "timestamp": "2026-12-29T10:00:00Z",
+      "data": {
+        "page": {
+          "id": "pg_1",
+          "name": "Acme",
+          "url": "https://acme.pages.test"
+        },
+        "maintenance": {
+          "id": "mnt_1",
+          "title": "Upgrade",
+          "state": "scheduled",
+          "starts_at": "2026-12-29T10:00:00Z",
+          "ends_at": "2026-12-29T11:00:00Z",
+          "url": "https://acme.pages.test/maintenances/mnt_1",
+          "components": [
+            {
+              "id": "cmp_1",
+              "name": "API"
+            }
+          ],
+          "updates": [
+            {
+              "id": "upd_2",
+              "body": "Planned",
+              "created_at": "2026-12-29T10:00:00Z"
+            }
+          ]
+        },
+        "unsubscribe_url": "https://acme.pages.test/subscriptions/t"
+      }
+    },
+    {
+      "id": "evt_1",
+      "type": "maintenance.cancelled",
+      "timestamp": "2026-12-29T10:00:00Z",
+      "data": {
+        "page": {
+          "id": "pg_1",
+          "name": "Acme",
+          "url": "https://acme.pages.test"
+        },
+        "maintenance": {
+          "id": "mnt_1",
+          "title": "Upgrade",
+          "state": "scheduled",
+          "starts_at": "2026-12-29T10:00:00Z",
+          "ends_at": "2026-12-29T11:00:00Z",
+          "url": "https://acme.pages.test/maintenances/mnt_1",
+          "components": [
+            {
+              "id": "cmp_1",
+              "name": "API"
+            }
+          ],
+          "updates": [
+            {
+              "id": "upd_2",
+              "body": "Planned",
+              "created_at": "2026-12-29T10:00:00Z"
+            }
+          ]
+        },
+        "unsubscribe_url": "https://acme.pages.test/subscriptions/t"
+      }
+    },
+    {
+      "id": "evt_1",
+      "type": "component.added_later",
+      "timestamp": "2026-12-29T10:00:00Z",
+      "data": {
+        "page": {
+          "id": "pg_1",
+          "name": "Acme",
+          "url": "https://acme.pages.test"
+        },
+        "something_new": 1
+      }
+    }
+  ]
+}

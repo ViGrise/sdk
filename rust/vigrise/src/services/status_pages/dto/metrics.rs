@@ -30,15 +30,15 @@ pub struct Metric {
 /// The optional fields of a new metric.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct CreateMetricOptions {
+  /// The monitor whose latency it takes, with [`MetricSource::Monitor`].
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub monitor_id: Option<String>,
   /// Unit of the values.
   #[serde(skip_serializing_if = "Option::is_none")]
   pub unit: Option<String>,
   /// Whether the page shows it.
   #[serde(skip_serializing_if = "Option::is_none")]
   pub visible: Option<bool>,
-  /// Place on the page.
-  #[serde(skip_serializing_if = "Option::is_none")]
-  pub position: Option<u32>,
   /// Makes the call safe to repeat: the service creates one resource per key.
   #[serde(skip)]
   pub idempotency_key: Option<String>,
@@ -79,4 +79,13 @@ pub struct MetricPointsOptions {
   pub to: Option<DateTime<Utc>>,
   /// Length of one averaged step.
   pub step_seconds: Option<u64>,
+}
+/// The points of a metric over a span.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct MetricSeries {
+  /// Length of one averaged step.
+  #[serde(rename = "step")]
+  pub step_seconds: u64,
+  /// The points, oldest first; `at` is the start of a step.
+  pub points: Vec<MetricPoint>,
 }

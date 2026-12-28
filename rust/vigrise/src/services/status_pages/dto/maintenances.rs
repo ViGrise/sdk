@@ -82,18 +82,13 @@ pub struct UpdateMaintenanceOptions {
   pub component_ids: Option<Vec<String>>,
 }
 
-/// A message to add to a maintenance.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct NewMaintenanceUpdate {
-  /// Plain text.
-  pub body: String,
-  /// Whether subscribers are told.
-  pub notify: bool,
-}
-
 /// Options of a new maintenance message.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct CreateMaintenanceUpdateOptions {
+  /// Whether subscribers are told; they are when `None`.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub notify: Option<bool>,
   /// Makes the call safe to repeat: the service creates one resource per key.
+  #[serde(skip)]
   pub idempotency_key: Option<String>,
 }

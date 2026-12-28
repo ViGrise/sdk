@@ -118,8 +118,6 @@ pub struct NewIncidentUpdate {
   pub state: IncidentState,
   /// Plain text.
   pub body: String,
-  /// Whether subscribers are told.
-  pub notify: bool,
 }
 
 /// Options of a new incident message.
@@ -128,6 +126,9 @@ pub struct CreateIncidentUpdateOptions {
   /// Changes the affected components.
   #[serde(skip_serializing_if = "Option::is_none")]
   pub components: Option<Vec<AffectedComponent>>,
+  /// Whether subscribers are told; they are when `None`.
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub notify: Option<bool>,
   /// Makes the call safe to repeat: the service creates one resource per key.
   #[serde(skip)]
   pub idempotency_key: Option<String>,

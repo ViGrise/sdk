@@ -2,9 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Utc};
 use serde::Serialize;
-use serde_json::Value;
 
 mod access;
 mod components;
@@ -15,6 +13,7 @@ mod monitors;
 mod pages;
 mod project;
 mod subscribers;
+mod webhooks;
 
 pub use access::*;
 pub use components::*;
@@ -25,6 +24,7 @@ pub use monitors::*;
 pub use pages::*;
 pub use project::*;
 pub use subscribers::*;
+pub use webhooks::*;
 
 /// Paging of a list.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -57,7 +57,7 @@ impl std::fmt::Debug for MonitorHeaders {
   }
 }
 
-/// The secret that signs the webhooks of a page.
+/// The secret that signs the webhooks of a subscriber.
 #[derive(Clone, PartialEq, Eq, serde::Deserialize)]
 pub struct WebhookSecret {
   /// The secret, `whsec_` followed by base64.
@@ -70,17 +70,4 @@ impl std::fmt::Debug for WebhookSecret {
       .field("secret", &"<redacted>")
       .finish()
   }
-}
-
-/// A verified webhook.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WebhookEvent {
-  /// Id of the delivery, from the `webhook-id` header.
-  pub id: String,
-  /// What happened.
-  pub kind: String,
-  /// When the event happened.
-  pub timestamp: DateTime<Utc>,
-  /// What the event is about, as the service sent it.
-  pub data: Value,
 }

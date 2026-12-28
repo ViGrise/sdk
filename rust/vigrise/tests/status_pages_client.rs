@@ -299,9 +299,9 @@ async fn call(c: &StatusPagesClient, operation: &str) -> Result<(), StatusPagesE
         &NewIncidentUpdate {
           state: IncidentState::Resolved,
           body: "Fixed".into(),
-          notify: true,
         },
         &CreateIncidentUpdateOptions {
+          notify: Some(true),
           idempotency_key: key(),
           ..Default::default()
         },
@@ -347,11 +347,9 @@ async fn call(c: &StatusPagesClient, operation: &str) -> Result<(), StatusPagesE
       c.create_maintenance_update(
         p,
         "mnt_1",
-        &NewMaintenanceUpdate {
-          body: "Halfway".into(),
-          notify: true,
-        },
+        "Halfway",
         &CreateMaintenanceUpdateOptions {
+          notify: Some(true),
           idempotency_key: key(),
         },
       )
@@ -447,10 +445,11 @@ async fn call(c: &StatusPagesClient, operation: &str) -> Result<(), StatusPagesE
       c.create_metric(
         p,
         "Latency",
+        MetricSource::Monitor,
         &CreateMetricOptions {
+          monitor_id: text("mon_1"),
           unit: text("ms"),
           visible: Some(false),
-          position: Some(2),
           idempotency_key: key(),
         },
       )
@@ -462,6 +461,7 @@ async fn call(c: &StatusPagesClient, operation: &str) -> Result<(), StatusPagesE
         "met_1",
         &UpdateMetricOptions {
           visible: Some(true),
+          position: Some(2),
           ..Default::default()
         },
       )
@@ -498,8 +498,7 @@ async fn call(c: &StatusPagesClient, operation: &str) -> Result<(), StatusPagesE
       .await?,
     ),
     "delete_subscriber" => c.delete_subscriber(p, "sub_1").await?,
-    "get_webhook_secret" => done(c.get_webhook_secret(p).await?),
-    "rotate_webhook_secret" => done(c.rotate_webhook_secret(p).await?),
+    "rotate_subscriber_secret" => done(c.rotate_subscriber_secret(p, "sub_2").await?),
     "list_domains" => done(c.list_domains(p, &list).await?),
     "create_domain" => done(
       c.create_domain(
@@ -655,6 +654,39 @@ async fn answers_become_typed_objects() {
     (usage.monitors.limit, usage.components.limit),
     (None, Some(10))
   );
+
+  fake.answer(200, answer(&vectors, "points").1);
+  let series = client
+    .get_metric_points("pg_1", "met_1", &MetricPointsOptions::default())
+    .await
+    .unwrap();
+  assert_eq!((series.step_seconds, series.points[0].value), (300, 1.5));
+
+  fake.answer(201, answer(&vectors, "webhook_subscriber").1);
+  let subscriber = client
+    .create_subscriber(
+      "pg_1",
+      Channel::Webhook,
+      "https://hooks.example.com/a1b2",
+      &CreateSubscriberOptions::default(),
+    )
+    .await
+    .unwrap();
+  let secret = subscriber.secret.clone().unwrap();
+  assert!(secret.starts_with("whsec_"));
+  assert!(!format!("{subscriber:?}").contains(&secret[6..]));
+
+  fake.answer(200, answer(&vectors, "subscriber").1);
+  let repeated = client
+    .create_subscriber(
+      "pg_1",
+      Channel::Email,
+      "reader@example.com",
+      &CreateSubscriberOptions::default(),
+    )
+    .await
+    .unwrap();
+  assert_eq!(repeated.secret, None);
 
   fake.answer(200, answer(&vectors, "list:audit_event").1);
   let events = client.list_audit_events("pg_1", &list).await.unwrap();

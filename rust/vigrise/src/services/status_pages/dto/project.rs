@@ -40,8 +40,6 @@ pub struct AuditEvent {
   pub details: Value,
   /// When it was created.
   pub created_at: DateTime<Utc>,
-  /// When it last changed.
-  pub updated_at: DateTime<Utc>,
 }
 
 /// How much of a limit is used.

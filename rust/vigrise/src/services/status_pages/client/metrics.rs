@@ -1,10 +1,10 @@
 use http::Method;
-use serde::Deserialize;
 use serde_json::json;
 
 use super::{StatusPagesClient, With, encode, page_path, time, with_query};
 use crate::common::pagination::Page;
 use crate::status_pages::dto::*;
+use crate::status_pages::enums::*;
 use crate::status_pages::error::StatusPagesError;
 
 impl StatusPagesClient {
@@ -19,14 +19,15 @@ impl StatusPagesClient {
       .await
   }
 
-  /// Creates a metric that takes points from the project.
+  /// Creates a metric: a custom one takes points from the project.
   pub async fn create_metric(
     &self,
     page_id: &str,
     name: &str,
+    source: MetricSource,
     options: &CreateMetricOptions,
   ) -> Result<Metric, StatusPagesError> {
-    let body = With::new(options, json!({"name": name}));
+    let body = With::new(options, json!({"name": name, "source": source}));
     self
       .call_json(
         Method::POST,
@@ -81,11 +82,7 @@ impl StatusPagesClient {
     page_id: &str,
     metric_id: &str,
     options: &MetricPointsOptions,
-  ) -> Result<Vec<MetricPoint>, StatusPagesError> {
-    #[derive(Deserialize)]
-    struct Series {
-      points: Vec<MetricPoint>,
-    }
+  ) -> Result<MetricSeries, StatusPagesError> {
     let target = with_query(
       page_path(page_id, &format!("/metrics/{}/points", encode(metric_id))),
       &[
@@ -94,7 +91,6 @@ impl StatusPagesClient {
         ("step", options.step_seconds.map(|step| step.to_string())),
       ],
     );
-    let series: Series = self.call(Method::GET, &target).await?;
-    Ok(series.points)
+    self.call(Method::GET, &target).await
   }
 }

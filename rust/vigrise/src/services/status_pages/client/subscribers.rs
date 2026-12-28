@@ -55,22 +55,20 @@ impl StatusPagesClient {
       .await
   }
 
-  /// When the webhook secret of the page was set.
-  pub async fn get_webhook_secret(
+  /// Replaces the secret of a webhook subscriber. It is shown this once.
+  pub async fn rotate_subscriber_secret(
     &self,
     page_id: &str,
-  ) -> Result<WebhookSecretInfo, StatusPagesError> {
-    self
-      .call(Method::GET, &page_path(page_id, "/webhook-secret"))
-      .await
-  }
-
-  /// Creates the webhook secret of the page, or replaces it. It is shown this once.
-  pub async fn rotate_webhook_secret(
-    &self,
-    page_id: &str,
+    subscriber_id: &str,
   ) -> Result<WebhookSecret, StatusPagesError> {
-    let target = page_path(page_id, "/webhook-secret/rotate");
-    self.call(Method::POST, &target).await
+    self
+      .call(
+        Method::POST,
+        &page_path(
+          page_id,
+          &format!("/subscribers/{}/rotate-secret", encode(subscriber_id)),
+        ),
+      )
+      .await
   }
 }

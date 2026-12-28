@@ -1,4 +1,5 @@
 use http::Method;
+use serde_json::json;
 
 use super::{StatusPagesClient, With, encode, page_path};
 use crate::common::pagination::Page;
@@ -85,7 +86,7 @@ impl StatusPagesClient {
     &self,
     page_id: &str,
     maintenance_id: &str,
-    update: &NewMaintenanceUpdate,
+    body: &str,
     options: &CreateMaintenanceUpdateOptions,
   ) -> Result<Maintenance, StatusPagesError> {
     let target = page_path(
@@ -96,7 +97,7 @@ impl StatusPagesClient {
       .call_json(
         Method::POST,
         &target,
-        update,
+        &With::new(options, json!({"body": body})),
         options.idempotency_key.as_deref(),
       )
       .await
