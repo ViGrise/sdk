@@ -57,19 +57,20 @@ messages unless `notify` is false.
 ```rust
 use vigrise::status_pages::*;
 
+let mut opened = NewIncident::new(
+    "Errors on the API",
+    Impact::Major,
+    IncidentState::Investigating,
+    "We are looking into it.",
+);
+opened.components = vec![AffectedComponent {
+    id: component_id.into(),
+    status: ComponentStatus::PartialOutage,
+}];
 let incident = status_pages
     .create_incident(
         page_id,
-        &NewIncident {
-            title: "Errors on the API".into(),
-            impact: Impact::Major,
-            state: IncidentState::Investigating,
-            body: "We are looking into it.".into(),
-            components: vec![AffectedComponent {
-                id: component_id.into(),
-                status: ComponentStatus::PartialOutage,
-            }],
-        },
+        &opened,
         &CreateIncidentOptions::default(),
     )
     .await?;
@@ -77,7 +78,7 @@ status_pages
     .create_incident_update(
         page_id,
         &incident.id,
-        &NewIncidentUpdate { state: IncidentState::Resolved, body: "Fixed.".into() },
+        &NewIncidentUpdate::new(IncidentState::Resolved, "Fixed."),
         &CreateIncidentUpdateOptions::default(),
     )
     .await?;
@@ -95,17 +96,17 @@ await statusPages.createIncidentUpdate(pageId, incident.id, { state: "resolved",
 ```
 
 ```python
-from vigrise.status_pages import AffectedComponent
+from vigrise.status_pages import AffectedComponent, ComponentStatus, Impact, IncidentState
 
 incident = status_pages.create_incident(
     page_id,
     title="Errors on the API",
-    impact="major",
-    state="investigating",
+    impact=Impact.MAJOR,
+    state=IncidentState.INVESTIGATING,
     body="We are looking into it.",
-    components=[AffectedComponent(component_id, "partial_outage")],
+    components=[AffectedComponent(component_id, ComponentStatus.PARTIAL_OUTAGE)],
 )
-status_pages.create_incident_update(page_id, incident.id, state="resolved", body="Fixed.")
+status_pages.create_incident_update(page_id, incident.id, state=IncidentState.RESOLVED, body="Fixed.")
 ```
 
 ## Change a field or clear it
@@ -123,6 +124,11 @@ These are `support_url` of a page, `group_id` and `provider` of a component,
 `body_contains` and `degraded_above_ms` of a monitor. The headers of a monitor are
 replaced as a whole; an empty set removes them. Answers carry only their names. An
 empty text clears a `description`.
+
+## Ids
+
+The clients refuse an id that is empty, `.` or `..` before they send anything,
+because a URL drops such a segment.
 
 ## Lists
 
@@ -161,8 +167,7 @@ form.
 A metric has a source: `custom` takes the points you send, `monitor` shows the
 latency of the monitor you name in `monitor_id`. `get_metric_points` averages
 the points per step of 60 to 86400 seconds, and answers the step it used with
-the points. It takes its span as `from` and `to` in Rust and TypeScript and as
-`start` and `end` in Python.
+the points. It takes its span as `from` and `to`, in Python as `from_` and `to`.
 
 ## Custom domains
 
@@ -178,9 +183,12 @@ proxied: a proxied host answers with addresses of the proxy and shows no CNAME.
 Every webhook subscriber has a signing secret of its own. Creating the
 subscriber answers it once as `secret`, and `rotate_subscriber_secret` replaces
 it; a visitor who subscribes on the page reads it on the page that confirms the
-subscription. Keep it when you receive it: no call reads it again. Debug output
-of the Rust and Python types leaves it out, as does logging the object in
-TypeScript.
+subscription. Keep it when you receive it: no call reads it again. The secret is left out of
+the Rust `Debug` output and the Python `repr` of a subscriber and of a rotated
+secret, and of what Node's `console.log` and `util.inspect` show in TypeScript;
+`JSON.stringify` and a browser console show it. The `confirm_url` and
+`unsubscribe_url` of a message carry tokens of the receiver: Rust `Debug` and
+Python `repr` leave them out, and TypeScript shows them.
 
 ```ts
 const { id, secret } = await statusPages.createSubscriber(pageId, "webhook", "https://example.com/status-hook");
@@ -214,7 +222,7 @@ match event.data {
 import { verifyWebhook } from "@vigrise/sdk/status-pages";
 
 const event = await verifyWebhook(secret, request.headers, rawBody);
-if (event.kind === "incident") console.log(event.type, event.data.incident.title);
+if (event.subject === "incident") console.log(event.type, event.data.incident.title);
 ```
 
 ```python
