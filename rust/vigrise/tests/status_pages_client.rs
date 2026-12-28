@@ -688,6 +688,11 @@ async fn answers_become_typed_objects() {
     .unwrap();
   assert_eq!(repeated.secret, None);
 
+  fake.answer(200, answer(&vectors, "domain").1);
+  let domain = client.check_domain("pg_1", "dom_1").await.unwrap();
+  assert_eq!(domain.problem, Some(DomainProblem::Proxied));
+  assert_eq!(domain.cname_target, "cname.pages.test");
+
   fake.answer(200, answer(&vectors, "list:audit_event").1);
   let events = client.list_audit_events("pg_1", &list).await.unwrap();
   assert_eq!(
@@ -713,7 +718,7 @@ async fn refusals_carry_the_code_and_the_quota() {
   let fake = fake().await;
   fake.answer(
     429,
-    r#"{"error":{"code":"LimitExceeded","message":"too many","quota":{"limit":1}}}"#,
+    r#"{"error":{"code":"LimitExceeded","message":"too many","quota":{"service":"status-pages","code":"pages","value":1}}}"#,
   );
   let error = client(&fake)
     .create_page("Acme", "acme", &CreatePageOptions::default())
@@ -727,7 +732,7 @@ async fn refusals_carry_the_code_and_the_quota() {
       ..
     } => {
       assert_eq!((status, code.as_str()), (429, "LimitExceeded"));
-      assert_eq!(details["quota"]["limit"], 1);
+      assert_eq!(details["quota"]["value"], 1);
     }
     other => panic!("{other:?}"),
   }

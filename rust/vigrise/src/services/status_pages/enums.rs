@@ -169,6 +169,20 @@ open_enum! {
 }
 
 open_enum! {
+  /// What the last check of a domain found wrong.
+  DomainProblem {
+    /// The host has no CNAME record.
+    NoRecord => "no_record",
+    /// The record points elsewhere.
+    WrongTarget => "wrong_target",
+    /// The host answers with addresses of Cloudflare and shows no CNAME.
+    Proxied => "proxied",
+    /// The record could not be looked up.
+    LookupFailed => "lookup_failed",
+  }
+}
+
+open_enum! {
   /// Where the points of a metric come from.
   MetricSource {
     /// The latency of a monitor.

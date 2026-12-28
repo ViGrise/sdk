@@ -1,9 +1,9 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use super::super::enums::DomainState;
+use super::super::enums::{DomainProblem, DomainState};
 
-/// A host of the customer that serves a page.
+/// A subdomain of the customer that serves a page.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Domain {
   /// Id.
@@ -12,18 +12,15 @@ pub struct Domain {
   pub host: String,
   /// Whether it serves.
   pub state: DomainState,
-  /// Value of the CNAME record to set.
+  /// Target of the CNAME record to set for the host, the same for every domain.
+  /// The record must not be proxied.
   pub cname_target: String,
-  /// Name of the TXT record to set.
-  pub txt_name: String,
-  /// Value of the TXT record.
-  pub txt_value: String,
   /// Time of the last check.
   #[serde(default)]
   pub checked_at: Option<DateTime<Utc>>,
   /// What the last check found wrong.
   #[serde(default)]
-  pub problem: Option<String>,
+  pub problem: Option<DomainProblem>,
   /// When it was created.
   pub created_at: DateTime<Utc>,
   /// When it last changed.
