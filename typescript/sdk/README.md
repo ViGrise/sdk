@@ -14,6 +14,7 @@ npm install @vigrise/sdk
 | `@vigrise/sdk/auth`            | `signRequest`, `signedFetch`, `resolveCredentials`, `resolveEndpoint`, `assumeRole` | ESM, CommonJS |
 | `@vigrise/sdk/auth/browser`    | Web Crypto `signRequest` and `signedFetch`                                          | ESM, CommonJS |
 | `@vigrise/sdk/speech`          | `SpeechClient`, `verifyWebhook` (Web Crypto, Node and browsers)                     | ESM, CommonJS |
+| `@vigrise/sdk/status-pages`    | `StatusPagesClient`, `verifyWebhook` (Web Crypto, Node and browsers)                | ESM, CommonJS |
 | `@vigrise/sdk/storage`         | `StorageClient` (Node; browsers use presigned URLs)                                 | ESM, CommonJS |
 | `@vigrise/sdk/accounts/server` | Back-channel logout, OAuth2/OIDC, JWKS                                              | ESM, CommonJS |
 

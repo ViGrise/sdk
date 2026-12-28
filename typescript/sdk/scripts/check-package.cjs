@@ -9,6 +9,7 @@ for (const [subpath, name] of [
   ["auth/browser", "signRequest"],
   ["accounts/server", "BackchannelLogout"],
   ["speech", "SpeechClient"],
+  ["status-pages", "StatusPagesClient"],
   ["storage", "StorageClient"],
 ]) {
   assert.strictEqual(
@@ -22,6 +23,7 @@ Promise.all([
   import("@vigrise/sdk/auth"),
   import("@vigrise/sdk/accounts/server"),
   import("@vigrise/sdk/speech"),
+  import("@vigrise/sdk/status-pages"),
   import("@vigrise/sdk/storage"),
 ]).then(([esm]) => {
   assert.strictEqual(typeof esm.signRequest, "function", "import() exposes signRequest");

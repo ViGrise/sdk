@@ -3,6 +3,7 @@ import type { Credentials, CredentialsProvider } from "../../auth/types.js";
 import { camelize } from "../../common/case.js";
 import { errorFromResponse, SpeechSigningError, SpeechTransportError, SpeechWaitTimeoutError } from "./error.js";
 import { encodeMultipart } from "../../common/multipart.js";
+import { environmentCredentials } from "../../common/credentials.js";
 import type {
   AudioUrl,
   CloneVoiceOptions,
@@ -54,19 +55,6 @@ const segment = (value: string) => encodeURIComponent(value);
 /** Drops the keys without a value, so the request carries only what the caller set. */
 function defined(fields: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
-}
-
-/** Credentials from the environment, where there is one. */
-function environmentCredentials(): Credentials {
-  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
-  if (env?.VIGRISE_ACCESS_KEY_ID && env.VIGRISE_SECRET_ACCESS_KEY) {
-    return {
-      accessKeyId: env.VIGRISE_ACCESS_KEY_ID,
-      secretAccessKey: env.VIGRISE_SECRET_ACCESS_KEY,
-      sessionToken: env.VIGRISE_SESSION_TOKEN,
-    };
-  }
-  throw new Error("no credentials: pass `credentials`, or set VIGRISE_ACCESS_KEY_ID and VIGRISE_SECRET_ACCESS_KEY");
 }
 
 /** A client for the Speech API. Every call is VGR4-signed for the `speech` service. */

@@ -38,6 +38,11 @@
       "import": "./dist/services/speech/index.js",
       "require": "./dist/cjs/services/speech/index.js"
     },
+    "./status-pages": {
+      "types": "./dist/services/status-pages/index.d.ts",
+      "import": "./dist/services/status-pages/index.js",
+      "require": "./dist/cjs/services/status-pages/index.js"
+    },
     "./storage": {
       "types": "./dist/services/storage/index.d.ts",
       "import": "./dist/services/storage/index.js",

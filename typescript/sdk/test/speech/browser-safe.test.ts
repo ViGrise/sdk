@@ -16,9 +16,9 @@ function reachable(entry: string): string[] {
   return [...seen];
 }
 
-describe("the speech entry", () => {
+describe.each(["speech", "status-pages"])("the %s entry", (service) => {
   it("reaches no Node module", () => {
-    const modules = reachable(join(import.meta.dirname, "../../src/services/speech/index.ts"));
+    const modules = reachable(join(import.meta.dirname, `../../src/services/${service}/index.ts`));
     expect(modules.length).toBeGreaterThan(3);
     for (const file of modules) {
       const source = readFileSync(file, "utf8");

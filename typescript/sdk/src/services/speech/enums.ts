@@ -1,5 +1,6 @@
-/** A value this version of the SDK may not know yet is still a string. */
-export type Open<T extends string> = T | (string & {});
+import type { Open } from "../../common/open.js";
+
+export type { Open };
 
 export type AudioFormat = Open<"wav" | "pcm" | "mp3" | "opus">;
 export type GenerationSource = Open<"sync" | "stream" | "job">;
