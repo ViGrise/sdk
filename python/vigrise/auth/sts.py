@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Optional
 
+from .._common.agent import urllib_request
+from .._common.envelope import excerpt, parse_error_envelope
 from .credentials import Credentials, CredentialsSource, credentials_from
 from .endpoint import sts_url
 from .signer import sign_request
@@ -67,18 +69,20 @@ def assume_role(
   headers.update(
     sign_request("POST", endpoint, headers, body, credentials_from(credentials), "sts")
   )
-  http_request = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
+  http_request = urllib_request(endpoint, data=body, headers=headers, method="POST")
   try:
     with urllib.request.urlopen(http_request, timeout=timeout) as response:
       reply = json.loads(response.read())
   except urllib.error.HTTPError as error:
-    try:
-      detail = json.loads(error.read()).get("error", {})
-    except ValueError:
-      detail = {}
-    raise StsError(
-      detail.get("code", str(error.code)), detail.get("message", "AssumeRole failed")
-    ) from None
+    answer = error.read()
+    envelope = parse_error_envelope(answer)
+    if envelope is None:
+      message = excerpt(answer)
+      code = str(error.code)
+    else:
+      message = envelope.message
+      code = envelope.code or str(error.code)
+    raise StsError(code, message or "AssumeRole failed") from None
   issued = reply["credentials"]
   return RoleSession(
     credentials=Credentials(

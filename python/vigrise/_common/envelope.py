@@ -28,3 +28,12 @@ def parse_error_envelope(body: bytes) -> Optional[ErrorEnvelope]:
   message = details.pop("message", "")
   resource_id = details.pop("resource_id", None)
   return ErrorEnvelope(code if isinstance(code, str) else None, message, resource_id, details)
+
+
+# The longest quote of a body that is not one of the services' own answers, in characters.
+_QUOTED = 200
+
+
+def excerpt(body: bytes) -> str:
+  """The start of an answer's body as an error quotes it."""
+  return body.decode("utf-8", "replace").strip()[:_QUOTED]

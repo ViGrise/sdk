@@ -1,4 +1,4 @@
-from .._common.envelope import parse_error_envelope
+from .._common.envelope import excerpt, parse_error_envelope
 
 
 class StorageError(Exception):
@@ -25,4 +25,4 @@ def error_from_response(status: int, body: bytes) -> StorageError:
   envelope = parse_error_envelope(body)
   if envelope is not None and envelope.code is not None:
     return StorageError(status, envelope.code, str(envelope.message))
-  return StorageError(status, "UnknownError", body.decode("utf-8", "replace"))
+  return StorageError(status, "UnknownError", excerpt(body))

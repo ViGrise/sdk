@@ -7,6 +7,8 @@ from urllib.parse import urlencode, urlsplit, urlunsplit
 
 import httpx
 
+from .._common.agent import HEADERS
+from .._common.envelope import excerpt
 from .errors import InvalidTokenError, TokenExchangeError
 from .jwks import Jwks
 from .dto import IdTokenClaims, TokenResponse
@@ -151,7 +153,7 @@ class _OAuth2Client:
   def _read(response: httpx.Response) -> TokenResponse:
     if not response.is_success:
       raise TokenExchangeError(
-        f"authorization code exchange failed: status {response.status_code}: {response.text}"
+        f"authorization code exchange failed: status {response.status_code}: {excerpt(response.content)}"
       )
     try:
       data = response.json()
@@ -180,7 +182,7 @@ class OAuth2Client(_OAuth2Client):
     transport: Optional[httpx.BaseTransport] = None,
   ):
     super().__init__(token_endpoint, client_id, client_secret, redirect_uri, timeout)
-    self._http = httpx.Client(transport=transport)
+    self._http = httpx.Client(transport=transport, headers=HEADERS)
 
   def close(self) -> None:
     self._http.close()
@@ -210,7 +212,7 @@ class AsyncOAuth2Client(_OAuth2Client):
     transport: Optional[httpx.AsyncBaseTransport] = None,
   ):
     super().__init__(token_endpoint, client_id, client_secret, redirect_uri, timeout)
-    self._http = httpx.AsyncClient(transport=transport)
+    self._http = httpx.AsyncClient(transport=transport, headers=HEADERS)
 
   async def aclose(self) -> None:
     await self._http.aclose()

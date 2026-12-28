@@ -1,6 +1,6 @@
 from typing import Any, Dict, Optional
 
-from .._common.envelope import parse_error_envelope
+from .._common.envelope import excerpt, parse_error_envelope
 
 
 class SpeechError(Exception):
@@ -55,4 +55,4 @@ def error_from_response(status: int, body: bytes) -> SpeechServiceError:
       envelope.resource_id,
       envelope.details,
     )
-  return SpeechServiceError(status, "UnknownError", body.decode("utf-8", "replace"))
+  return SpeechServiceError(status, "UnknownError", excerpt(body))

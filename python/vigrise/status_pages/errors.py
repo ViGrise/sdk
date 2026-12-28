@@ -1,6 +1,6 @@
 from typing import Any, Dict, Optional
 
-from .._common.envelope import parse_error_envelope
+from .._common.envelope import excerpt, parse_error_envelope
 
 
 class StatusPagesError(Exception):
@@ -47,4 +47,4 @@ def error_from_response(status: int, body: bytes) -> StatusPagesServiceError:
       envelope.resource_id,
       envelope.details,
     )
-  return StatusPagesServiceError(status, "UnknownError", body.decode("utf-8", "replace"))
+  return StatusPagesServiceError(status, "UnknownError", excerpt(body))
