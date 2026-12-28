@@ -188,23 +188,28 @@ pub fn discovery_url(issuer: &str) -> String {
   )
 }
 
-/// The start of a body that is not one of the services' own answers.
+/// The start of a body that is not one of the services' own answers, on one
+/// line.
 fn excerpt(body: &str) -> String {
-  body.trim().chars().take(200).collect()
+  body
+    .trim()
+    .chars()
+    .take(200)
+    .map(|c| if c.is_control() { ' ' } else { c })
+    .collect()
 }
 
 async fn discover(http: &reqwest::Client, accounts_url: &str) -> Result<Discovery, LoginError> {
   let url = discovery_url(accounts_url);
-  let response = http.get(&url).send().await.map_err(http_error(&url))?;
-  let status = response.status();
-  if !status.is_success() {
-    let body = response.text().await.map_err(http_error(&url))?;
-    return Err(LoginError::Accounts(format!(
-      "{url} answered HTTP {status}: {}",
-      excerpt(&body)
-    )));
-  }
-  response.json().await.map_err(http_error(&url))
+  http
+    .get(&url)
+    .send()
+    .await
+    .and_then(|response| response.error_for_status())
+    .map_err(http_error(&url))?
+    .json()
+    .await
+    .map_err(http_error(&url))
 }
 
 /// Posts a token request; `Err(Ok(error))` is an OAuth error answer.

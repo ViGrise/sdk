@@ -38,7 +38,9 @@ impl Jwks {
     Self::remote_with_client(url, crate::accounts::http::default_http_client())
   }
 
-  /// Like [`Jwks::remote`], sending the fetch through `http`.
+  /// Like [`Jwks::remote`], sending the fetch through `http`, which is used as it
+  /// is: build it with a `user_agent`, or the request carries none and a proxy
+  /// may refuse it.
   pub fn remote_with_client(url: impl Into<String>, http: reqwest::Client) -> Self {
     Self {
       source: Source::Remote {

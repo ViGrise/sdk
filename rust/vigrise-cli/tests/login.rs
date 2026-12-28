@@ -10,7 +10,7 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use vigrise_cli::login::{AssumableRole, LoginOptions, Ui, login, logout};
+use vigrise_cli::login::{AssumableRole, LoginError, LoginOptions, Ui, login, logout};
 use vigrise_cli::profile::read_session;
 
 const CLIENT: &str = "vigrise-cli";
@@ -463,7 +463,7 @@ async fn refusing_proxy() -> (String, Arc<Mutex<Vec<String>>>) {
       .and_then(|value| value.to_str().ok())
       .unwrap_or_default();
     seen.lock().unwrap().push(agent.to_string());
-    async { (StatusCode::FORBIDDEN, "error code: 1010") }
+    async { (StatusCode::FORBIDDEN, "error code: 1010\r\n\u{1b}[2J") }
   });
   let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
   let url = format!("http://{}", listener.local_addr().unwrap());
@@ -476,18 +476,26 @@ async fn a_login_names_the_command_line_and_shows_what_a_proxy_answered() {
   let (accounts_url, sts_url, _, _) = serve().await;
   let (proxy, agents) = refusing_proxy().await;
   let dir = tempfile::tempdir().unwrap();
-  // The proxy stands in front of the discovery, then of the role call.
-  for (accounts_url, sts_url) in [(&proxy, &sts_url), (&accounts_url, &proxy)] {
-    let user = FakeUser::default();
-    let error = login(&options(dir.path(), accounts_url, sts_url), &user)
-      .await
-      .unwrap_err()
-      .to_string();
-    assert!(
-      error.contains("403") && error.contains("error code: 1010"),
-      "{error}"
-    );
-  }
+  let user = FakeUser::default();
+
+  // In front of the discovery, the refusal is the HTTP error that carries the status.
+  let error = login(&options(dir.path(), &proxy, &sts_url), &user)
+    .await
+    .unwrap_err();
+  assert!(matches!(error, LoginError::Http { .. }), "{error:?}");
+  assert!(error.to_string().contains("403"), "{error}");
+
+  // In front of the role call, the message quotes the page on one line.
+  let error = login(&options(dir.path(), &accounts_url, &proxy), &user)
+    .await
+    .unwrap_err()
+    .to_string();
+  assert!(
+    error.contains("403") && error.contains("error code: 1010"),
+    "{error}"
+  );
+  assert!(!error.chars().any(char::is_control), "{error:?}");
+
   let agents = agents.lock().unwrap();
   let expected = concat!("vigrise-cli/", env!("CARGO_PKG_VERSION"));
   assert_eq!(*agents, [expected, expected]);

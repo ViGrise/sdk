@@ -182,7 +182,8 @@ impl OAuth2Client {
     }
   }
 
-  /// Sends the token requests through `http`.
+  /// Sends the token requests through `http`, which is used as it is: build it
+  /// with a `user_agent`, or the requests carry none and a proxy may refuse them.
   pub fn with_client(mut self, http: reqwest::Client) -> Self {
     self.http = http;
     self

@@ -80,3 +80,33 @@ describe("the name on the wire", () => {
     expect(sent.map((headers) => headers.has("user-agent"))).toEqual([false, false]);
   });
 });
+
+describe("a quoted answer", () => {
+  async function answering(body: string) {
+    const server = await fakeServer(() => ({ status: 400, headers: { "content-type": "text/plain" }, body }));
+    servers.push(server);
+    return server.url;
+  }
+
+  const message = (name: string, url: string) =>
+    calls[name]!(url).then(
+      () => expect.fail("the call was refused"),
+      (refused: Error) => refused.message,
+    );
+
+  it.each(["speech", "storage", "role sessions", "code exchange"])(
+    "of %s cannot start a line or drive a terminal",
+    async (name) => {
+      const text = await message(name, await answering("denied\r\nERROR forged\u001b[2J"));
+      expect(text).toContain("denied  ERROR forged [2J");
+      expect(text).not.toMatch(/[\u0000-\u001f\u007f-\u009f]/);
+    },
+  );
+
+  it.each([
+    ["Accounts", { error: "invalid_grant", error_description: "d".repeat(400) }],
+    ["Platform", { error: { code: "AccessDenied", message: "d".repeat(400) } }],
+  ])("is whole for an error of %s", async (_, body) => {
+    expect(await message("code exchange", await answering(JSON.stringify(body)))).toContain("d".repeat(400));
+  });
+});

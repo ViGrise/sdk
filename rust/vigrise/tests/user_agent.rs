@@ -182,3 +182,54 @@ async fn the_usage_report_names_the_sdk() {
     Some(AGENT)
   );
 }
+
+/// Answers every request with `body` and status 400.
+async fn answering(body: String) -> String {
+  let app = Router::new().fallback(move || {
+    let body = body.clone();
+    async move { (StatusCode::BAD_REQUEST, body) }
+  });
+  let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+  let url = format!("http://{}", listener.local_addr().unwrap());
+  tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+  url
+}
+
+async fn exchange_error(body: String) -> String {
+  let url = answering(body).await;
+  OAuth2Client::new(
+    format!("{url}/token"),
+    "id",
+    "secret",
+    "http://app/callback",
+  )
+  .exchange_code("code", "verifier")
+  .await
+  .unwrap_err()
+  .to_string()
+}
+
+#[tokio::test]
+async fn a_foreign_body_cannot_start_a_line_or_drive_a_terminal() {
+  let page = "denied\r\nERROR forged\u{1b}[2J";
+  let message = exchange_error(page.to_string()).await;
+  assert!(message.contains("denied  ERROR forged [2J"), "{message:?}");
+  assert!(!message.chars().any(char::is_control), "{message:?}");
+
+  let url = answering(page.to_string()).await;
+  let speech = SpeechClient::new(Arc::new(credentials())).with_endpoint(&url);
+  let message = speech.list_voices().await.unwrap_err().to_string();
+  assert!(!message.chars().any(char::is_control), "{message:?}");
+}
+
+#[tokio::test]
+async fn an_error_of_accounts_or_platform_is_quoted_in_full() {
+  let description = "d".repeat(400);
+  for body in [
+    json!({"error": "invalid_grant", "error_description": description}),
+    json!({"error": {"code": "AccessDenied", "message": description}}),
+  ] {
+    let message = exchange_error(body.to_string()).await;
+    assert!(message.contains(&description), "{message}");
+  }
+}
