@@ -21,6 +21,7 @@ from .dto import (
   Maintenance,
   Metric,
   MetricPoint,
+  MetricSeries,
   Monitor,
   Provider,
   ProviderLink,
@@ -29,7 +30,6 @@ from .dto import (
   Usage,
   Visitor,
   WebhookSecret,
-  WebhookSecretInfo,
 )
 from .enums import (
   Channel,
@@ -38,6 +38,7 @@ from .enums import (
   IncidentFilter,
   IncidentState,
   Language,
+  MetricSource,
   MonitorMethod,
   Visibility,
 )
@@ -337,11 +338,11 @@ class StatusPagesClient:
     *,
     state: IncidentState,
     body: str,
-    notify: bool,
+    notify: Optional[bool] = None,
     components: Optional[Sequence[AffectedComponent]] = None,
     idempotency_key: Optional[str] = None,
   ) -> Incident:
-    """Adds a message to an incident and moves it to the message's state."""
+    """Adds a message to an incident and moves it to the message's state; subscribers are told unless `notify` is False."""
     return self._call(
       ops.create_incident_update(
         page_id,
@@ -490,7 +491,7 @@ class StatusPagesClient:
     maintenance_id: str,
     *,
     body: str,
-    notify: bool,
+    notify: Optional[bool] = None,
     idempotency_key: Optional[str] = None,
   ) -> Maintenance:
     """Adds a message to a maintenance."""
@@ -619,20 +620,22 @@ class StatusPagesClient:
     self,
     page_id: str,
     name: str,
+    source: MetricSource,
     *,
+    monitor_id: Optional[str] = None,
     unit: Optional[str] = None,
     visible: Optional[bool] = None,
-    position: Optional[int] = None,
     idempotency_key: Optional[str] = None,
   ) -> Metric:
-    """Creates a metric that takes points from the project."""
+    """Creates a metric: a `custom` one takes points from the project, a `monitor` one needs `monitor_id`."""
     return self._call(
       ops.create_metric(
         page_id,
         name,
+        source,
+        monitor_id=monitor_id,
         unit=unit,
         visible=visible,
-        position=position,
         idempotency_key=idempotency_key,
       )
     )
@@ -670,7 +673,7 @@ class StatusPagesClient:
     start: Optional[datetime] = None,
     end: Optional[datetime] = None,
     step_seconds: Optional[int] = None,
-  ) -> List[MetricPoint]:
+  ) -> MetricSeries:
     """The points of a metric between `start` and `end`, averaged per step."""
     return self._call(
       ops.get_metric_points(page_id, metric_id, start=start, end=end, step_seconds=step_seconds)
@@ -691,7 +694,7 @@ class StatusPagesClient:
     component_ids: Optional[Sequence[str]] = None,
     idempotency_key: Optional[str] = None,
   ) -> Subscriber:
-    """Adds a subscriber, who must confirm before messages go out."""
+    """Adds a subscriber, who must confirm before messages go out. A new webhook subscriber comes with its `secret`."""
     return self._call(
       ops.create_subscriber(
         page_id, channel, address, component_ids=component_ids, idempotency_key=idempotency_key
@@ -702,13 +705,9 @@ class StatusPagesClient:
     """Removes a subscriber."""
     self._call(ops.delete_subscriber(page_id, subscriber_id))
 
-  def get_webhook_secret(self, page_id: str) -> WebhookSecretInfo:
-    """When the webhook secret of the page was set."""
-    return self._call(ops.get_webhook_secret(page_id))
-
-  def rotate_webhook_secret(self, page_id: str) -> WebhookSecret:
-    """Creates the webhook secret of the page, or replaces it. It is shown this once."""
-    return self._call(ops.rotate_webhook_secret(page_id))
+  def rotate_subscriber_secret(self, page_id: str, subscriber_id: str) -> WebhookSecret:
+    """Replaces the secret of a webhook subscriber. It is shown this once."""
+    return self._call(ops.rotate_subscriber_secret(page_id, subscriber_id))
 
   def list_domains(
     self, page_id: str, *, cursor: Optional[str] = None, limit: Optional[int] = None
@@ -1097,11 +1096,11 @@ class AsyncStatusPagesClient:
     *,
     state: IncidentState,
     body: str,
-    notify: bool,
+    notify: Optional[bool] = None,
     components: Optional[Sequence[AffectedComponent]] = None,
     idempotency_key: Optional[str] = None,
   ) -> Incident:
-    """Adds a message to an incident and moves it to the message's state."""
+    """Adds a message to an incident and moves it to the message's state; subscribers are told unless `notify` is False."""
     return await self._call(
       ops.create_incident_update(
         page_id,
@@ -1250,7 +1249,7 @@ class AsyncStatusPagesClient:
     maintenance_id: str,
     *,
     body: str,
-    notify: bool,
+    notify: Optional[bool] = None,
     idempotency_key: Optional[str] = None,
   ) -> Maintenance:
     """Adds a message to a maintenance."""
@@ -1379,20 +1378,22 @@ class AsyncStatusPagesClient:
     self,
     page_id: str,
     name: str,
+    source: MetricSource,
     *,
+    monitor_id: Optional[str] = None,
     unit: Optional[str] = None,
     visible: Optional[bool] = None,
-    position: Optional[int] = None,
     idempotency_key: Optional[str] = None,
   ) -> Metric:
-    """Creates a metric that takes points from the project."""
+    """Creates a metric: a `custom` one takes points from the project, a `monitor` one needs `monitor_id`."""
     return await self._call(
       ops.create_metric(
         page_id,
         name,
+        source,
+        monitor_id=monitor_id,
         unit=unit,
         visible=visible,
-        position=position,
         idempotency_key=idempotency_key,
       )
     )
@@ -1432,7 +1433,7 @@ class AsyncStatusPagesClient:
     start: Optional[datetime] = None,
     end: Optional[datetime] = None,
     step_seconds: Optional[int] = None,
-  ) -> List[MetricPoint]:
+  ) -> MetricSeries:
     """The points of a metric between `start` and `end`, averaged per step."""
     return await self._call(
       ops.get_metric_points(page_id, metric_id, start=start, end=end, step_seconds=step_seconds)
@@ -1453,7 +1454,7 @@ class AsyncStatusPagesClient:
     component_ids: Optional[Sequence[str]] = None,
     idempotency_key: Optional[str] = None,
   ) -> Subscriber:
-    """Adds a subscriber, who must confirm before messages go out."""
+    """Adds a subscriber, who must confirm before messages go out. A new webhook subscriber comes with its `secret`."""
     return await self._call(
       ops.create_subscriber(
         page_id, channel, address, component_ids=component_ids, idempotency_key=idempotency_key
@@ -1464,13 +1465,9 @@ class AsyncStatusPagesClient:
     """Removes a subscriber."""
     await self._call(ops.delete_subscriber(page_id, subscriber_id))
 
-  async def get_webhook_secret(self, page_id: str) -> WebhookSecretInfo:
-    """When the webhook secret of the page was set."""
-    return await self._call(ops.get_webhook_secret(page_id))
-
-  async def rotate_webhook_secret(self, page_id: str) -> WebhookSecret:
-    """Creates the webhook secret of the page, or replaces it. It is shown this once."""
-    return await self._call(ops.rotate_webhook_secret(page_id))
+  async def rotate_subscriber_secret(self, page_id: str, subscriber_id: str) -> WebhookSecret:
+    """Replaces the secret of a webhook subscriber. It is shown this once."""
+    return await self._call(ops.rotate_subscriber_secret(page_id, subscriber_id))
 
   async def list_domains(
     self, page_id: str, *, cursor: Optional[str] = None, limit: Optional[int] = None

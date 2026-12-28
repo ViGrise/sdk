@@ -220,6 +220,20 @@ class MetricPoint(_Object):
 
 
 @dataclass(frozen=True)
+class MetricSeries(_Object):
+  """The points of a metric over a span."""
+
+  # Length of one averaged step, in seconds.
+  step_seconds: int
+  # Oldest first; `at` is the start of a step.
+  points: List[MetricPoint]
+
+  @classmethod
+  def from_dict(cls, data: Dict[str, Any]) -> "MetricSeries":
+    return cls(data["step"], [MetricPoint.from_dict(point) for point in data["points"]])
+
+
+@dataclass(frozen=True)
 class Subscriber(_Resource):
   channel: Channel
   # The email address, or the host and last four characters of other addresses.
@@ -228,12 +242,9 @@ class Subscriber(_Resource):
   # Empty means all components.
   component_ids: List[str]
   confirmed_at: Optional[datetime]
-
-
-@dataclass(frozen=True)
-class WebhookSecretInfo(_Object):
-  # None when no secret has been made.
-  set_at: Optional[datetime]
+  # The secret that signs its webhooks, in the answer that creates a webhook subscriber and in no
+  # other; a repeated creation leaves it out.
+  secret: Optional[str] = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)
@@ -282,7 +293,9 @@ class Provider(_Object):
 
 
 @dataclass(frozen=True)
-class AuditEvent(_Resource):
+class AuditEvent(_Object):
+  id: str
+  created_at: datetime
   action: str
   target_id: str
   actor_vrn: str
@@ -307,11 +320,108 @@ class Usage(_Object):
 
 
 @dataclass(frozen=True)
+class WebhookPage(_Object):
+  """The page a webhook message is about."""
+
+  id: str
+  name: str
+  url: str
+
+
+@dataclass(frozen=True)
+class WebhookIncidentComponent(_Object):
+  id: str
+  name: str
+  status: ComponentStatus
+
+
+@dataclass(frozen=True)
+class WebhookIncidentUpdate(_Object):
+  id: str
+  state: IncidentState
+  body: str
+  created_at: datetime
+
+
+@dataclass(frozen=True)
+class WebhookIncident(_Object):
+  """An incident as the subscriber may see it."""
+
+  id: str
+  title: str
+  impact: Impact
+  state: IncidentState
+  started_at: datetime
+  resolved_at: Optional[datetime]
+  url: str
+  components: List[WebhookIncidentComponent]
+  # Newest first.
+  updates: List[WebhookIncidentUpdate]
+
+
+@dataclass(frozen=True)
+class WebhookMaintenanceComponent(_Object):
+  id: str
+  name: str
+
+
+@dataclass(frozen=True)
+class WebhookMaintenanceUpdate(_Object):
+  id: str
+  body: str
+  created_at: datetime
+
+
+@dataclass(frozen=True)
+class WebhookMaintenance(_Object):
+  """A maintenance as the subscriber may see it."""
+
+  id: str
+  title: str
+  state: MaintenanceState
+  starts_at: datetime
+  ends_at: datetime
+  url: str
+  components: List[WebhookMaintenanceComponent]
+  # Newest first.
+  updates: List[WebhookMaintenanceUpdate]
+
+
+@dataclass(frozen=True)
+class SubscriptionConfirmData(_Object):
+  """The data of `subscription.confirm`."""
+
+  page: WebhookPage
+  # Where the subscription is confirmed.
+  confirm_url: str
+
+
+@dataclass(frozen=True)
+class IncidentEventData(_Object):
+  """The data of `incident.created`, `incident.updated` and `incident.resolved`."""
+
+  page: WebhookPage
+  incident: WebhookIncident
+  # Where the receiver leaves.
+  unsubscribe_url: str
+
+
+@dataclass(frozen=True)
+class MaintenanceEventData(_Object):
+  """The data of the `maintenance.` messages."""
+
+  page: WebhookPage
+  maintenance: WebhookMaintenance
+  # Where the receiver leaves.
+  unsubscribe_url: str
+
+
+@dataclass(frozen=True)
 class WebhookEvent:
   # Id of the delivery, from the `webhook-id` header.
   id: str
-  # What happened.
+  # What happened, such as `incident.created`.
   type: str
   timestamp: datetime
-  # What the event is about, as the service sent it.
-  data: Any
+  # The data of a known type; a `dict` as the service sent it for any other.
+  data: Union[SubscriptionConfirmData, IncidentEventData, MaintenanceEventData, Any]

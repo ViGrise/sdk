@@ -165,10 +165,10 @@ CALLS = {
   "list_check_results": ((P, "mon_1"), {"limit": 2}),
   "list_metrics": ((P,), {}),
   "create_metric": (
-    (P, "Latency"),
-    {"unit": "ms", "visible": False, "position": 2, "idempotency_key": KEY},
+    (P, "Latency", "monitor"),
+    {"monitor_id": "mon_1", "unit": "ms", "visible": False, "idempotency_key": KEY},
   ),
-  "update_metric": ((P, "met_1"), {"visible": True}),
+  "update_metric": ((P, "met_1"), {"visible": True, "position": 2}),
   "delete_metric": ((P, "met_1"), {}),
   "put_metric_points": ((P, "met_1", [MetricPoint(AT, 1.5)]), {}),
   "get_metric_points": ((P, "met_1"), {"start": AT, "end": LATER, "step_seconds": 300}),
@@ -178,8 +178,7 @@ CALLS = {
     {"component_ids": ["cmp_1"], "idempotency_key": KEY},
   ),
   "delete_subscriber": ((P, "sub_1"), {}),
-  "get_webhook_secret": ((P,), {}),
-  "rotate_webhook_secret": ((P,), {}),
+  "rotate_subscriber_secret": ((P, "sub_2"), {}),
   "list_domains": ((P,), {}),
   "create_domain": ((P, "status.example.com"), {"idempotency_key": KEY}),
   "delete_domain": ((P, "dom_1"), {}),
@@ -294,7 +293,17 @@ async def test_answers_become_typed_objects(make_client):
   assert (usage.components.limit, usage.monitors.limit) == (10, None)
 
   replies.append(answer("points"))
-  assert await call(client, "get_metric_points", P, "met_1") == [MetricPoint(AT, 1.5)]
+  series = await call(client, "get_metric_points", P, "met_1")
+  assert (series.step_seconds, series.points) == (300, [MetricPoint(AT, 1.5)])
+
+  replies.append(answer("webhook_subscriber"))
+  subscriber = await call(client, "create_subscriber", P, "webhook", "https://hooks.example.com/a")
+  assert subscriber.secret.startswith("whsec_")
+  assert subscriber.secret not in repr(subscriber)
+
+  replies.append(answer("subscriber"))
+  repeated = await call(client, "create_subscriber", P, "email", "reader@example.com")
+  assert repeated.secret is None
 
   replies.append(answer("list:audit_event"))
   events = await call(client, "list_audit_events", P)

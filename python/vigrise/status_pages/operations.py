@@ -23,6 +23,7 @@ from .dto import (
   Maintenance,
   Metric,
   MetricPoint,
+  MetricSeries,
   Monitor,
   Provider,
   ProviderLink,
@@ -31,7 +32,6 @@ from .dto import (
   Usage,
   Visitor,
   WebhookSecret,
-  WebhookSecretInfo,
 )
 from .enums import (
   Channel,
@@ -40,6 +40,7 @@ from .enums import (
   IncidentFilter,
   IncidentState,
   Language,
+  MetricSource,
   MonitorMethod,
   Visibility,
 )
@@ -399,11 +400,11 @@ def create_incident_update(
   *,
   state: IncidentState,
   body: str,
-  notify: bool,
+  notify: Optional[bool] = None,
   components: Optional[Sequence[AffectedComponent]] = None,
   idempotency_key: Optional[str] = None,
 ) -> Op[Incident]:
-  """Adds a message to an incident and moves it to the message's state."""
+  """Adds a message to an incident and moves it to the message's state; subscribers are told unless `notify` is False."""
   content = _given(state=str(state), body=body, notify=notify, components=_affected(components))
   path = _page(page_id, "incidents", incident_id, "updates")
   return _one(Incident, "POST", path, content, idempotency_key)
@@ -540,12 +541,12 @@ def create_maintenance_update(
   maintenance_id: str,
   *,
   body: str,
-  notify: bool,
+  notify: Optional[bool] = None,
   idempotency_key: Optional[str] = None,
 ) -> Op[Maintenance]:
   """Adds a message to a maintenance."""
   path = _page(page_id, "maintenances", maintenance_id, "updates")
-  return _one(Maintenance, "POST", path, {"body": body, "notify": notify}, idempotency_key)
+  return _one(Maintenance, "POST", path, _given(body=body, notify=notify), idempotency_key)
 
 
 def start_maintenance(page_id: str, maintenance_id: str) -> Op[Maintenance]:
@@ -664,14 +665,15 @@ def list_metrics(
 def create_metric(
   page_id: str,
   name: str,
+  source: MetricSource,
   *,
+  monitor_id: Optional[str] = None,
   unit: Optional[str] = None,
   visible: Optional[bool] = None,
-  position: Optional[int] = None,
   idempotency_key: Optional[str] = None,
 ) -> Op[Metric]:
-  """Creates a metric that takes points from the project."""
-  content = _given(name=name, unit=unit, visible=visible, position=position)
+  """Creates a metric: a `custom` one takes points from the project, a `monitor` one needs `monitor_id`."""
+  content = _given(name=name, source=str(source), monitor_id=monitor_id, unit=unit, visible=visible)
   return _one(Metric, "POST", _page(page_id, "metrics"), content, idempotency_key)
 
 
@@ -707,11 +709,11 @@ def get_metric_points(
   start: Optional[datetime] = None,
   end: Optional[datetime] = None,
   step_seconds: Optional[int] = None,
-) -> Op[List[MetricPoint]]:
+) -> Op[MetricSeries]:
   """The points of a metric between `start` and `end`, averaged per step."""
   query = query_pairs(**{"from": _time(start), "to": _time(end), "step": step_seconds})
   request = _request("GET", _page(page_id, "metrics", metric_id, "points"), query=query)
-  return Op(request, lambda r: [MetricPoint.from_dict(item) for item in _json(r)["points"]])
+  return Op(request, lambda r: MetricSeries.from_dict(_json(r)))
 
 
 def list_subscribers(
@@ -729,7 +731,7 @@ def create_subscriber(
   component_ids: Optional[Sequence[str]] = None,
   idempotency_key: Optional[str] = None,
 ) -> Op[Subscriber]:
-  """Adds a subscriber, who must confirm before messages go out."""
+  """Adds a subscriber, who must confirm before messages go out. A new webhook subscriber comes with its `secret`."""
   content = _given(
     channel=str(channel),
     address=address,
@@ -743,14 +745,10 @@ def delete_subscriber(page_id: str, subscriber_id: str) -> Op[None]:
   return _nothing("DELETE", _page(page_id, "subscribers", subscriber_id))
 
 
-def get_webhook_secret(page_id: str) -> Op[WebhookSecretInfo]:
-  """When the webhook secret of the page was set."""
-  return _one(WebhookSecretInfo, "GET", _page(page_id, "webhook-secret"))
-
-
-def rotate_webhook_secret(page_id: str) -> Op[WebhookSecret]:
-  """Creates the webhook secret of the page, or replaces it. It is shown this once."""
-  return _one(WebhookSecret, "POST", _page(page_id, "webhook-secret", "rotate"))
+def rotate_subscriber_secret(page_id: str, subscriber_id: str) -> Op[WebhookSecret]:
+  """Replaces the secret of a webhook subscriber. It is shown this once."""
+  path = _page(page_id, "subscribers", subscriber_id, "rotate-secret")
+  return _one(WebhookSecret, "POST", path)
 
 
 def list_domains(

@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Mapping, Optional, Union
 
 from .._common.webhook import SECRET_PREFIX, header, parse_body, verify_signature
-from .dto import WebhookEvent
+from .dto import IncidentEventData, MaintenanceEventData, SubscriptionConfirmData, WebhookEvent
 from .errors import StatusPagesError
 
 
@@ -16,6 +16,17 @@ class WebhookVerificationError(StatusPagesError):
   def __init__(self, reason: str, message: str):
     super().__init__(message)
     self.reason = reason
+
+
+_INCIDENT_TYPES = ("incident.created", "incident.updated", "incident.resolved")
+_MAINTENANCE_TYPES = tuple(
+  f"maintenance.{step}" for step in ("scheduled", "started", "updated", "completed", "cancelled")
+)
+_DATA = {
+  "subscription.confirm": SubscriptionConfirmData,
+  **{kind: IncidentEventData for kind in _INCIDENT_TYPES},
+  **{kind: MaintenanceEventData for kind in _MAINTENANCE_TYPES},
+}
 
 
 def verify_webhook_signature(
@@ -40,6 +51,13 @@ def verify_webhook(
   verify_webhook_signature(secret, headers, raw_body, tolerance, now)
   kind, timestamp, data = parse_body(raw_body, WebhookVerificationError)
   event_id = header(headers, "webhook-id", WebhookVerificationError)
+  if kind in _DATA:
+    try:
+      data = _DATA[kind].from_dict(data)
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+      raise WebhookVerificationError(
+        "payload", f"the webhook body is not an event: {error}"
+      ) from None
   return WebhookEvent(id=event_id, type=kind, timestamp=timestamp, data=data)
 
 
