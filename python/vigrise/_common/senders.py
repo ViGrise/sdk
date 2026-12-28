@@ -6,6 +6,7 @@ from typing import Callable, Optional
 import httpx
 
 from . import http as _http
+from .agent import HEADERS
 from ..auth.credentials import CredentialsSource
 
 
@@ -63,7 +64,7 @@ class SyncSender(_Sender):
     transport: Optional[httpx.BaseTransport] = None,
   ):
     super().__init__(service, endpoint, credentials, timeout, failures)
-    self.http = httpx.Client(transport=transport)
+    self.http = httpx.Client(transport=transport, headers=HEADERS)
 
   def close(self) -> None:
     self.http.close()
@@ -94,7 +95,7 @@ class AsyncSender(_Sender):
     transport: Optional[httpx.AsyncBaseTransport] = None,
   ):
     super().__init__(service, endpoint, credentials, timeout, failures)
-    self.http = httpx.AsyncClient(transport=transport)
+    self.http = httpx.AsyncClient(transport=transport, headers=HEADERS)
 
   async def aclose(self) -> None:
     await self.http.aclose()

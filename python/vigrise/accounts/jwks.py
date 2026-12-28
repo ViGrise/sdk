@@ -5,6 +5,8 @@ from typing import Any, Dict, Mapping, Optional
 import httpx
 import jwt
 
+from .._common.agent import HEADERS
+from .._common.envelope import excerpt
 from .errors import JwksError
 
 CACHE_TTL = 600.0
@@ -75,7 +77,7 @@ class Jwks:
     if step == "fail":
       raise value
     try:
-      with httpx.Client(transport=self._transport, timeout=FETCH_TIMEOUT) as http:
+      with httpx.Client(transport=self._transport, timeout=FETCH_TIMEOUT, headers=HEADERS) as http:
         response = http.get(self._url)
       return self._adopt(response, header)
     except httpx.HTTPError as error:
@@ -91,17 +93,22 @@ class Jwks:
     if step == "fail":
       raise value
     try:
-      async with httpx.AsyncClient(transport=self._async_transport, timeout=FETCH_TIMEOUT) as http:
+      async with httpx.AsyncClient(
+        transport=self._async_transport, timeout=FETCH_TIMEOUT, headers=HEADERS
+      ) as http:
         response = await http.get(self._url)
       return self._adopt(response, header)
     except httpx.HTTPError as error:
       raise JwksError(str(error)) from error
 
   def _adopt(self, response: httpx.Response, header: Dict[str, Any]):
+    if not response.is_success:
+      raise JwksError(
+        f"the key set could not be loaded: status {response.status_code}: {excerpt(response.content)}"
+      )
     try:
-      response.raise_for_status()
       fetched = jwt.PyJWKSet.from_dict(response.json())
-    except (httpx.HTTPError, ValueError, jwt.PyJWTError, KeyError, TypeError) as error:
+    except (ValueError, jwt.PyJWTError, KeyError, TypeError) as error:
       raise JwksError(f"the key set could not be loaded: {error}") from error
     with self._lock:
       self._set = fetched
