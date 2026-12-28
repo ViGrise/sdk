@@ -1,3 +1,5 @@
+import { withUserAgent } from "../../../common/agent.js";
+import { excerpt } from "../../../common/envelope.js";
 import { createLocalJWKSet, type JSONWebKeySet, type JWSHeaderParameters, type CryptoKey } from "jose";
 
 import { JwksError } from "./errors.js";
@@ -65,8 +67,8 @@ export class Jwks {
 
   private async fetchSet(url: string): Promise<JSONWebKeySet> {
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-      if (!response.ok) throw new Error(`status ${response.status}`);
+      const response = await fetch(url, { headers: withUserAgent(), signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      if (!response.ok) throw new Error(`status ${response.status}: ${excerpt(await response.text().catch(() => ""))}`);
       const set = (await response.json()) as JSONWebKeySet;
       if (!Array.isArray(set?.keys)) throw new Error("the answer is not a JWK set");
       return set;

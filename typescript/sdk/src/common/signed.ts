@@ -1,3 +1,4 @@
+import { withUserAgent } from "./agent.js";
 import { resolveEndpoint } from "./endpoint.js";
 import type { Credentials, CredentialsProvider } from "../auth/types.js";
 import { UNSIGNED_PAYLOAD } from "../auth/request.js";
@@ -74,7 +75,7 @@ export class SignedHttp {
     try {
       response = await fetch(url, {
         method: call.method,
-        headers,
+        headers: withUserAgent(headers),
         body: call.body as BodyInit | undefined,
         ...(streamed && { duplex: "half" }),
       } as RequestInit);
@@ -98,7 +99,7 @@ export class SignedHttp {
   /** `fetch` without a signature, for URLs that carry their own authorization. */
   async fetchUnsigned(url: string): Promise<Response> {
     try {
-      return await fetch(url);
+      return await fetch(url, { headers: withUserAgent() });
     } catch (error) {
       throw this.options.failures.transport((error as Error).message, error);
     }

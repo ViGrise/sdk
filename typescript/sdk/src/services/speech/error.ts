@@ -1,4 +1,4 @@
-import { parseErrorEnvelope } from "../../common/envelope.js";
+import { foreignAnswer, parseErrorEnvelope } from "../../common/envelope.js";
 import type { Job } from "./dto.js";
 
 /** Base of every error the Speech client raises. */
@@ -63,5 +63,5 @@ export function errorFromResponse(status: number, body: string): SpeechServiceEr
       envelope.resourceId,
       envelope.details,
     );
-  return new SpeechServiceError(status, "UnknownError", body, undefined, {});
+  return new SpeechServiceError(status, "UnknownError", foreignAnswer(status, body), undefined, {});
 }

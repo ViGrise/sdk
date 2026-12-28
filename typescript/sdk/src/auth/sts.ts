@@ -1,3 +1,4 @@
+import { excerpt, parseErrorEnvelope } from "../common/envelope.js";
 import { stsUrl } from "../common/endpoint.js";
 import { signedFetch } from "./fetch.js";
 import type { Credentials, CredentialsProvider } from "./types.js";
@@ -39,11 +40,14 @@ export async function assumeRole(input: AssumeRoleInput, options: AssumeRoleOpti
     { method: "POST", headers: { "content-type": "application/json" }, body },
     { service: "sts", credentials: options.credentials },
   );
-  const reply = await response.json();
   if (!response.ok) {
-    const error = reply?.error ?? {};
-    throw new Error(`${error.code ?? response.status}: ${error.message ?? "AssumeRole failed"}`);
+    const body = await response.text();
+    const error = parseErrorEnvelope(body);
+    throw new Error(
+      `${error?.code ?? response.status}: ${error ? error.message || "AssumeRole failed" : excerpt(body) || "AssumeRole failed"}`,
+    );
   }
+  const reply = await response.json();
   return {
     credentials: {
       accessKeyId: reply.credentials.access_key_id,

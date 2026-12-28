@@ -96,7 +96,7 @@ Every package shares one version. To release `X.Y.Z`:
 
 1. Set `X.Y.Z` in `rust/Cargo.toml` (`[workspace.package]`), in the `vigrise`
    dependency of `rust/vigrise-cli/Cargo.toml`, in `typescript/sdk/package.json`
-   and in `python/pyproject.toml`.
+   and `typescript/sdk/src/common/version.ts`, and in `python/pyproject.toml`.
 2. Commit on `main` and push a `vX.Y.Z` tag.
 
 `.github/workflows/release.yml` runs CI, checks that the tagged commit is on
