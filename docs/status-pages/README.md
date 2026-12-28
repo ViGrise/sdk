@@ -183,12 +183,12 @@ proxied: a proxied host answers with addresses of the proxy and shows no CNAME.
 Every webhook subscriber has a signing secret of its own. Creating the
 subscriber answers it once as `secret`, and `rotate_subscriber_secret` replaces
 it; a visitor who subscribes on the page reads it on the page that confirms the
-subscription. Keep it when you receive it: no call reads it again. The secret is left out of
-the Rust `Debug` output and the Python `repr` of a subscriber and of a rotated
-secret, and of what Node's `console.log` and `util.inspect` show in TypeScript;
-`JSON.stringify` and a browser console show it. The `confirm_url` and
-`unsubscribe_url` of a message carry tokens of the receiver: Rust `Debug` and
-Python `repr` leave them out, and TypeScript shows them.
+subscription. Keep it when you receive it: no call reads it again. The secret
+is left out of the Rust `Debug` output and the Python `repr` of a subscriber
+and of a rotated secret, and of what Node's `console.log` and `util.inspect`
+show in TypeScript; `JSON.stringify` and a browser console show it. The
+`confirm_url` and `unsubscribe_url` of a message carry tokens of the receiver:
+Rust `Debug` and Python `repr` leave them out, and TypeScript shows them.
 
 ```ts
 const { id, secret } = await statusPages.createSubscriber(pageId, "webhook", "https://example.com/status-hook");
