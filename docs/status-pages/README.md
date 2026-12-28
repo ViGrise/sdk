@@ -50,7 +50,8 @@ with StatusPagesClient(endpoint=endpoint) as status_pages:
 ## Open and resolve an incident
 
 An incident gives its components the statuses you name; resolving it returns them
-to automatic. Subscribers are told of an incident, a maintenance and their
+to automatic. An update that reopens it sets the statuses in its `components`,
+or applies the last ones again without them. Subscribers are told of an incident, a maintenance and their
 messages unless `notify` is false.
 
 ```rust
@@ -120,7 +121,8 @@ value that clears it.
 
 These are `support_url` of a page, `group_id` and `provider` of a component,
 `body_contains` and `degraded_above_ms` of a monitor. The headers of a monitor are
-replaced as a whole; an empty set removes them. Answers carry only their names.
+replaced as a whole; an empty set removes them. Answers carry only their names. An
+empty text clears a `description`.
 
 ## Lists
 
@@ -161,6 +163,15 @@ latency of the monitor you name in `monitor_id`. `get_metric_points` averages
 the points per step of 60 to 86400 seconds, and answers the step it used with
 the points. It takes its span as `from` and `to` in Rust and TypeScript and as
 `start` and `end` in Python.
+
+## Custom domains
+
+A custom domain is a subdomain such as `status.example.com`; a registrable domain
+itself is refused. Set a CNAME record for the host that points to
+`cname_target`, which is the same for every domain. The record must not be
+proxied: a proxied host answers with addresses of the proxy and shows no CNAME.
+`check_domain` looks the record up again, and `problem` names what it found:
+`no_record`, `wrong_target`, `proxied` or `lookup_failed`.
 
 ## Webhooks
 
