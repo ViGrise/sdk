@@ -1,3 +1,4 @@
+use crate::common::answer::described;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -37,7 +38,9 @@ impl Jwks {
     Self::remote_with_client(url, crate::accounts::http::default_http_client())
   }
 
-  /// Like [`Jwks::remote`], sending the fetch through `http`.
+  /// Like [`Jwks::remote`], sending the fetch through `http`, which is used as it
+  /// is: build it with a `user_agent`, or the request carries none and a proxy
+  /// may refuse it.
   pub fn remote_with_client(url: impl Into<String>, http: reqwest::Client) -> Self {
     Self {
       source: Source::Remote {
@@ -66,12 +69,20 @@ impl Jwks {
             return find(set, kid);
           }
         }
-        let set: JwkSet = http
+        let response = http
           .get(url)
           .send()
           .await
-          .and_then(|r| r.error_for_status())
-          .map_err(|e| AccountsError::Jwks(e.to_string()))?
+          .map_err(|e| AccountsError::Jwks(e.to_string()))?;
+        let status = response.status();
+        if !status.is_success() {
+          let body = response.bytes().await.unwrap_or_default();
+          return Err(AccountsError::Jwks(format!(
+            "status {}",
+            described(status, &body)
+          )));
+        }
+        let set: JwkSet = response
           .json()
           .await
           .map_err(|e| AccountsError::Jwks(e.to_string()))?;

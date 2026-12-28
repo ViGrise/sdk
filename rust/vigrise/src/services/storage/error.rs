@@ -1,3 +1,4 @@
+use crate::common::answer::excerpt;
 use crate::common::envelope::{ErrorEnvelope, parse_error_envelope};
 use crate::common::signed::SendError;
 
@@ -48,7 +49,7 @@ pub(crate) fn from_response(status: u16, body: &[u8]) -> StorageError {
     _ => StorageError::Service {
       status,
       code: "UnknownError".into(),
-      message: String::from_utf8_lossy(body).into_owned(),
+      message: excerpt(body),
     },
   }
 }

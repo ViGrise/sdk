@@ -103,6 +103,15 @@ Each service lives on `https://<service>-api.vigrise.com` (`speech-api`,
 Empty values count as unset. The resolver is `vigrise::auth::endpoint` in Rust,
 `resolveEndpoint` in `@vigrise/sdk/auth` and `vigrise.auth.endpoint` in Python.
 
+## User agent
+
+Every request of the SDK names it: `vigrise-sdk-rust/<version>`,
+`vigrise-sdk-python/<version>` or `vigrise-sdk-typescript/<version>`, and
+`vigrise-cli/<version>` from the command line. A browser sends its own agent. An
+agent you set on a request is kept. A `reqwest::Client` that you pass to the Rust
+library (`with_client`, `remote_with_client`) is used as it is: build it with a
+`user_agent`, or its requests carry none and a proxy may refuse them.
+
 ## Role sessions
 
 `AssumeRole` (`POST https://sts-api.vigrise.com/v1/assume-role`, signed

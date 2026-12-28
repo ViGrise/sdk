@@ -1,3 +1,5 @@
+use crate::common::agent::client_builder;
+use crate::common::answer::described;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -44,7 +46,7 @@ impl AuthorizeClient {
   /// `endpoint` is the full URL, for example
   /// `https://platform.vigrise.com/api/internal/v1/authorize`.
   pub fn new(endpoint: impl Into<String>, credentials: impl CredentialsProvider + 'static) -> Self {
-    let http = reqwest::Client::builder()
+    let http = client_builder()
       .timeout(Duration::from_secs(2))
       .build()
       .expect("reqwest client builds with static configuration");
@@ -82,18 +84,17 @@ impl AuthorizeClient {
       .await
       .map_err(|e| Attempt::Retryable(e.to_string()))?;
     let status = response.status();
-    if status.is_server_error() {
-      return Err(Attempt::Retryable(format!("platform returned {status}")));
-    }
-    if status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN {
-      return Err(Attempt::Refused(format!(
-        "platform refused the service's credentials with {status}"
-      )));
-    }
     if status != StatusCode::OK {
-      return Err(Attempt::Fatal(format!(
-        "platform rejected the service with {status}"
-      )));
+      let answer = described(status, &response.bytes().await.unwrap_or_default());
+      return Err(if status.is_server_error() {
+        Attempt::Retryable(format!("platform returned {answer}"))
+      } else if status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN {
+        Attempt::Refused(format!(
+          "platform refused the service's credentials with {answer}"
+        ))
+      } else {
+        Attempt::Fatal(format!("platform rejected the service with {answer}"))
+      });
     }
     response
       .json::<AuthorizeResponse>()

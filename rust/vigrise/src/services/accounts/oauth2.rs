@@ -2,6 +2,7 @@
 //! redirect flow: PKCE, `state`, code exchange, ID token verification and the
 //! end-session URL.
 
+use crate::common::answer::described;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use jsonwebtoken::{Algorithm, Validation, decode, decode_header};
 use rand::Rng;
@@ -181,7 +182,8 @@ impl OAuth2Client {
     }
   }
 
-  /// Sends the token requests through `http`.
+  /// Sends the token requests through `http`, which is used as it is: build it
+  /// with a `user_agent`, or the requests carry none and a proxy may refuse them.
   pub fn with_client(mut self, http: reqwest::Client) -> Self {
     self.http = http;
     self
@@ -213,9 +215,10 @@ impl OAuth2Client {
       .map_err(|e| AccountsError::Unavailable(e.to_string()))?;
     let status = response.status();
     if !status.is_success() {
-      let body = response.text().await.unwrap_or_default();
+      let body = response.bytes().await.unwrap_or_default();
       return Err(AccountsError::TokenExchange(format!(
-        "status {status}: {body}"
+        "status {}",
+        described(status, &body)
       )));
     }
     response

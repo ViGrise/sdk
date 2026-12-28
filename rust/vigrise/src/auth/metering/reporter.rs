@@ -1,3 +1,5 @@
+use crate::common::agent::client_builder;
+use crate::common::answer::described;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -126,7 +128,7 @@ async fn run(
   mut receiver: mpsc::Receiver<UsageRecord>,
   shutdown: Arc<Notify>,
 ) {
-  let http = reqwest::Client::builder()
+  let http = client_builder()
     .timeout(Duration::from_secs(10))
     .build()
     .expect("reqwest client builds with static configuration");
@@ -227,21 +229,19 @@ async fn attempt_send(
     .await
     .map_err(|e| Failure::Transient(e.to_string()))?;
   let status = response.status();
-  if status.is_server_error() {
-    return Err(Failure::Transient(format!("platform returned {status}")));
-  }
-  let refused =
-    status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::FORBIDDEN;
-  if refused && config.credentials.invalidate() {
-    return Err(Failure::Transient(format!(
-      "platform refused the service's credentials with {status}"
-    )));
-  }
   if !status.is_success() {
-    let body = response.text().await.unwrap_or_default();
-    return Err(Failure::Permanent(format!(
-      "platform returned {status}: {body}"
-    )));
+    let answer = described(status, &response.bytes().await.unwrap_or_default());
+    if status.is_server_error() {
+      return Err(Failure::Transient(format!("platform returned {answer}")));
+    }
+    let refused =
+      status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::FORBIDDEN;
+    if refused && config.credentials.invalidate() {
+      return Err(Failure::Transient(format!(
+        "platform refused the service's credentials with {answer}"
+      )));
+    }
+    return Err(Failure::Permanent(format!("platform returned {answer}")));
   }
   response
     .json::<UsageReport>()

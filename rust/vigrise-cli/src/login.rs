@@ -188,6 +188,17 @@ pub fn discovery_url(issuer: &str) -> String {
   )
 }
 
+/// The start of a body that is not one of the services' own answers, on one
+/// line.
+fn excerpt(body: &str) -> String {
+  body
+    .trim()
+    .chars()
+    .take(200)
+    .map(|c| if c.is_control() { ' ' } else { c })
+    .collect()
+}
+
 async fn discover(http: &reqwest::Client, accounts_url: &str) -> Result<Discovery, LoginError> {
   let url = discovery_url(accounts_url);
   http
@@ -216,10 +227,13 @@ async fn token_request(
   if response.status().is_success() {
     return Ok(Ok(response.json().await.map_err(http_error(endpoint))?));
   }
+  let status = response.status();
   let body = response.text().await.map_err(http_error(endpoint))?;
-  Ok(Err(serde_json::from_str(&body).unwrap_or(OAuthError {
-    error: "server_error".into(),
-    error_description: Some(body),
+  Ok(Err(serde_json::from_str(&body).unwrap_or_else(|_| {
+    OAuthError {
+      error: "server_error".into(),
+      error_description: Some(format!("HTTP {status}: {}", excerpt(&body))),
+    }
   })))
 }
 
@@ -462,7 +476,7 @@ async fn sts_call<T: serde::de::DeserializeOwned>(
     },
     Err(_) => LoginError::Platform {
       code: status.as_u16().to_string(),
-      message: text,
+      message: excerpt(&text),
     },
   })
 }
@@ -480,6 +494,7 @@ pub async fn login(options: &LoginOptions, ui: &dyn Ui) -> Result<SessionProfile
     });
   }
   let http = reqwest::Client::builder()
+    .user_agent(concat!("vigrise-cli/", env!("CARGO_PKG_VERSION")))
     .timeout(Duration::from_secs(30))
     .build()
     .expect("reqwest client builds with static configuration");
