@@ -239,9 +239,12 @@ Service errors carry the HTTP status, the `code` and `message` of the error
 envelope, and its extra fields, such as `quota` on limit refusals. Transport,
 signing and timeout failures are separate error types. Nothing is retried
 automatically; pass `idempotency_key` (`idempotencyKey`) to a call that creates
-something to repeat it safely. A repeat answers the resource as it is, without a
-secret that is shown once; when the resource is gone, it fails with
-`IdempotencyReplayed`, whose `resource_id` names what the key created.
+something to repeat it safely. A repeat answers the resource as it is, without
+a secret that is shown once; when the resource is gone, it fails with
+`IdempotencyReplayed`, whose `resource_id` names what the key created. A
+repeated creation of a webhook subscriber therefore has no `secret`: if the
+first answer was lost, call `rotate_subscriber_secret` with the id of the
+subscriber for a new one.
 
 ## Examples
 
