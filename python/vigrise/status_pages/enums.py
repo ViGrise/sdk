@@ -91,6 +91,16 @@ class DomainState(OpenEnum):
   STOPPED = "stopped"
 
 
+class DomainProblem(OpenEnum):
+  """What the last check of a domain found wrong."""
+
+  NO_RECORD = "no_record"
+  WRONG_TARGET = "wrong_target"
+  # The host answers with addresses of Cloudflare and shows no CNAME.
+  PROXIED = "proxied"
+  LOOKUP_FAILED = "lookup_failed"
+
+
 class MetricSource(OpenEnum):
   MONITOR = "monitor"
   CUSTOM = "custom"

@@ -9,6 +9,7 @@ from .enums import (
   CheckError,
   Channel,
   ComponentStatus,
+  DomainProblem,
   DomainState,
   Impact,
   IncidentState,
@@ -255,13 +256,14 @@ class WebhookSecret(_Object):
 
 @dataclass(frozen=True)
 class Domain(_Resource):
+  # A subdomain of the customer.
   host: str
   state: DomainState
+  # Target of the CNAME record to set for the host, the same for every domain. The record must not
+  # be proxied.
   cname_target: str
-  txt_name: str
-  txt_value: str
   checked_at: Optional[datetime]
-  problem: Optional[str]
+  problem: Optional[DomainProblem]
 
 
 @dataclass(frozen=True)

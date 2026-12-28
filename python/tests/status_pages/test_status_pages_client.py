@@ -12,6 +12,7 @@ from vigrise.status_pages import (
   AsyncStatusPagesClient,
   ComponentPlacement,
   ComponentStatus,
+  DomainProblem,
   MetricPoint,
   ProviderLink,
   StatusPagesClient,
@@ -292,6 +293,10 @@ async def test_answers_become_typed_objects(make_client):
   usage = await call(client, "get_usage", P)
   assert (usage.components.limit, usage.monitors.limit) == (10, None)
 
+  replies.append(answer("domain"))
+  domain = await call(client, "check_domain", P, "dom_1")
+  assert (domain.problem, domain.cname_target) == (DomainProblem.PROXIED, "cname.pages.test")
+
   replies.append(answer("points"))
   series = await call(client, "get_metric_points", P, "met_1")
   assert (series.step_seconds, series.points) == (300, [MetricPoint(AT, 1.5)])
@@ -319,13 +324,19 @@ async def test_a_refusal_carries_the_code_and_the_quota(make_client):
   client, _ = make_client(
     lambda r: httpx.Response(
       429,
-      json={"error": {"code": "LimitExceeded", "message": "too many", "quota": {"limit": 1}}},
+      json={
+        "error": {
+          "code": "LimitExceeded",
+          "message": "too many",
+          "quota": {"service": "status-pages", "code": "pages", "value": 1},
+        }
+      },
     )
   )
   with pytest.raises(StatusPagesServiceError) as raised:
     await call(client, "create_page", "Acme", "acme")
   assert (raised.value.status, raised.value.code) == (429, "LimitExceeded")
-  assert raised.value.details == {"quota": {"limit": 1}}
+  assert raised.value.details == {"quota": {"service": "status-pages", "code": "pages", "value": 1}}
 
 
 async def test_a_time_without_a_zone_is_refused(make_client):
