@@ -44,7 +44,7 @@ from .enums import (
   MonitorMethod,
   Visibility,
 )
-from .errors import StatusPagesTransportError
+from .errors import StatusPagesError, StatusPagesTransportError
 
 T = TypeVar("T")
 
@@ -64,6 +64,13 @@ UNSET = Unset()
 class Op(Generic[T]):
   request: Request
   parse: Callable[[httpx.Response], T]
+
+  def read(self, response: httpx.Response) -> T:
+    """The parsed answer; one that does not have the shape of the operation is a transport failure."""
+    try:
+      return self.parse(response)
+    except (KeyError, TypeError, ValueError, AttributeError) as error:
+      raise StatusPagesTransportError(f"the answer is not the expected object: {error}") from error
 
 
 def _json(response: httpx.Response) -> Any:
@@ -97,7 +104,11 @@ def _text(value: Any) -> Optional[str]:
 
 def _page(page_id: str, *rest: str) -> str:
   """The path of a page, or of what lies under it; every part of `rest` is encoded."""
-  return "/".join(["/v1/pages", segment(page_id), *map(segment, rest)])
+  parts = [page_id, *rest]
+  # A URL drops or folds these segments, so the request would reach another route.
+  if any(part in ("", ".", "..") for part in parts):
+    raise StatusPagesError("an id is empty, `.` or `..`")
+  return "/".join(["/v1/pages", *map(segment, parts)])
 
 
 def _request(
@@ -539,8 +550,8 @@ def delete_maintenance(page_id: str, maintenance_id: str) -> Op[None]:
 def create_maintenance_update(
   page_id: str,
   maintenance_id: str,
-  *,
   body: str,
+  *,
   notify: Optional[bool] = None,
   idempotency_key: Optional[str] = None,
 ) -> Op[Maintenance]:
@@ -706,12 +717,12 @@ def get_metric_points(
   page_id: str,
   metric_id: str,
   *,
-  start: Optional[datetime] = None,
-  end: Optional[datetime] = None,
+  from_: Optional[datetime] = None,
+  to: Optional[datetime] = None,
   step_seconds: Optional[int] = None,
 ) -> Op[MetricSeries]:
-  """The points of a metric between `start` and `end`, averaged per step."""
-  query = query_pairs(**{"from": _time(start), "to": _time(end), "step": step_seconds})
+  """The points of a metric from `from_` to `to`, averaged per step."""
+  query = query_pairs(**{"from": _time(from_), "to": _time(to), "step": step_seconds})
   request = _request("GET", _page(page_id, "metrics", metric_id, "points"), query=query)
   return Op(request, lambda r: MetricSeries.from_dict(_json(r)))
 

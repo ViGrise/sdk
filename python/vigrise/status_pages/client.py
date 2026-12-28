@@ -89,7 +89,7 @@ class StatusPagesClient:
     self.close()
 
   def _call(self, operation: Op[T]) -> T:
-    return operation.parse(self._sender.send(operation.request))
+    return operation.read(self._sender.send(operation.request))
 
   def list_pages(
     self, *, cursor: Optional[str] = None, limit: Optional[int] = None
@@ -489,15 +489,15 @@ class StatusPagesClient:
     self,
     page_id: str,
     maintenance_id: str,
-    *,
     body: str,
+    *,
     notify: Optional[bool] = None,
     idempotency_key: Optional[str] = None,
   ) -> Maintenance:
     """Adds a message to a maintenance."""
     return self._call(
       ops.create_maintenance_update(
-        page_id, maintenance_id, body=body, notify=notify, idempotency_key=idempotency_key
+        page_id, maintenance_id, body, notify=notify, idempotency_key=idempotency_key
       )
     )
 
@@ -670,13 +670,13 @@ class StatusPagesClient:
     page_id: str,
     metric_id: str,
     *,
-    start: Optional[datetime] = None,
-    end: Optional[datetime] = None,
+    from_: Optional[datetime] = None,
+    to: Optional[datetime] = None,
     step_seconds: Optional[int] = None,
   ) -> MetricSeries:
-    """The points of a metric between `start` and `end`, averaged per step."""
+    """The points of a metric from `from_` to `to`, averaged per step."""
     return self._call(
-      ops.get_metric_points(page_id, metric_id, start=start, end=end, step_seconds=step_seconds)
+      ops.get_metric_points(page_id, metric_id, from_=from_, to=to, step_seconds=step_seconds)
     )
 
   def list_subscribers(
@@ -845,7 +845,7 @@ class AsyncStatusPagesClient:
     await self.aclose()
 
   async def _call(self, operation: Op[T]) -> T:
-    return operation.parse(await self._sender.send(operation.request))
+    return operation.read(await self._sender.send(operation.request))
 
   async def list_pages(
     self, *, cursor: Optional[str] = None, limit: Optional[int] = None
@@ -1247,15 +1247,15 @@ class AsyncStatusPagesClient:
     self,
     page_id: str,
     maintenance_id: str,
-    *,
     body: str,
+    *,
     notify: Optional[bool] = None,
     idempotency_key: Optional[str] = None,
   ) -> Maintenance:
     """Adds a message to a maintenance."""
     return await self._call(
       ops.create_maintenance_update(
-        page_id, maintenance_id, body=body, notify=notify, idempotency_key=idempotency_key
+        page_id, maintenance_id, body, notify=notify, idempotency_key=idempotency_key
       )
     )
 
@@ -1430,13 +1430,13 @@ class AsyncStatusPagesClient:
     page_id: str,
     metric_id: str,
     *,
-    start: Optional[datetime] = None,
-    end: Optional[datetime] = None,
+    from_: Optional[datetime] = None,
+    to: Optional[datetime] = None,
     step_seconds: Optional[int] = None,
   ) -> MetricSeries:
-    """The points of a metric between `start` and `end`, averaged per step."""
+    """The points of a metric from `from_` to `to`, averaged per step."""
     return await self._call(
-      ops.get_metric_points(page_id, metric_id, start=start, end=end, step_seconds=step_seconds)
+      ops.get_metric_points(page_id, metric_id, from_=from_, to=to, step_seconds=step_seconds)
     )
 
   async def list_subscribers(

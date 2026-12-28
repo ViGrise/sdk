@@ -18,6 +18,7 @@ from vigrise.status_pages import (
   StatusPagesClient,
   StatusPagesError,
   StatusPagesServiceError,
+  StatusPagesTransportError,
   StatusSource,
 )
 
@@ -118,8 +119,8 @@ CALLS = {
   "update_maintenance": ((P, "mnt_1"), {"ends_at": AT.replace(hour=12)}),
   "delete_maintenance": ((P, "mnt_1"), {}),
   "create_maintenance_update": (
-    (P, "mnt_1"),
-    {"body": "Halfway", "notify": True, "idempotency_key": KEY},
+    (P, "mnt_1", "Halfway"),
+    {"notify": True, "idempotency_key": KEY},
   ),
   "start_maintenance": ((P, "mnt_1"), {}),
   "complete_maintenance": ((P, "mnt_1"), {}),
@@ -172,7 +173,7 @@ CALLS = {
   "update_metric": ((P, "met_1"), {"visible": True, "position": 2}),
   "delete_metric": ((P, "met_1"), {}),
   "put_metric_points": ((P, "met_1", [MetricPoint(AT, 1.5)]), {}),
-  "get_metric_points": ((P, "met_1"), {"start": AT, "end": LATER, "step_seconds": 300}),
+  "get_metric_points": ((P, "met_1"), {"from_": AT, "to": LATER, "step_seconds": 300}),
   "list_subscribers": ((P,), {}),
   "create_subscriber": (
     (P, "email", "reader@example.com"),
@@ -354,3 +355,38 @@ def test_the_address_comes_from_the_argument_or_the_environment(client_class, mo
     client_class(credentials=CREDENTIALS)
   monkeypatch.setenv("VIGRISE_ENDPOINT_URL_STATUS_PAGES", "https://own.test/")
   assert client_class(credentials=CREDENTIALS)._sender.endpoint == "https://own.test"
+
+
+@pytest.mark.parametrize("bad", ["", ".", ".."])
+async def test_an_id_that_would_change_the_route_is_refused_before_sending(make_client, bad):
+  client, seen = make_client(lambda r: answer("page"))
+  for operation, args in [
+    ("get_page", (bad,)),
+    ("delete_component", (P, bad)),
+    ("start_maintenance", (P, bad)),
+  ]:
+    with pytest.raises(StatusPagesError):
+      await call(client, operation, *args)
+  assert seen == []
+
+
+@pytest.mark.parametrize(
+  "body",
+  [
+    {name: value for name, value in OBJECTS["component"].items() if name != "name"},
+    {**OBJECTS["component"], "status": None},
+    {**OBJECTS["component"], "created_at": None},
+    [],
+  ],
+  ids=["missing", "null status", "null time", "no object"],
+)
+async def test_an_answer_without_a_required_field_is_a_transport_error(make_client, body):
+  client, _ = make_client(lambda r: httpx.Response(200, json=body))
+  with pytest.raises(StatusPagesTransportError):
+    await call(client, "get_component", P, "cmp_1")
+
+
+async def test_a_list_without_its_items_is_a_transport_error(make_client):
+  client, _ = make_client(lambda r: httpx.Response(200, json={"next_cursor": None}))
+  with pytest.raises(StatusPagesTransportError):
+    await call(client, "list_components", P)

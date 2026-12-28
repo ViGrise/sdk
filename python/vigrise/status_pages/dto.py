@@ -47,9 +47,16 @@ def _decode(kind: Any, value: Any) -> Any:
 class _Object:
   @classmethod
   def from_dict(cls, data: Dict[str, Any]):
-    """The object of a parsed answer; fields added later are left out."""
+    """The object of a parsed answer; fields added later are left out. A required field that is
+    missing or null raises `KeyError`."""
     kinds = get_type_hints(cls)
-    return cls(**{f.name: _decode(kinds[f.name], data.get(f.name)) for f in fields(cls)})
+    values = {}
+    for f in fields(cls):
+      kind, value = kinds[f.name], data.get(f.name)
+      if value is None and kind is not Any and type(None) not in get_args(kind):
+        raise KeyError(f"{cls.__name__}.{f.name} is missing")
+      values[f.name] = _decode(kind, value)
+    return cls(**values)
 
 
 @dataclass(frozen=True)
@@ -395,7 +402,7 @@ class SubscriptionConfirmData(_Object):
 
   page: WebhookPage
   # Where the subscription is confirmed.
-  confirm_url: str
+  confirm_url: str = field(repr=False)
 
 
 @dataclass(frozen=True)
@@ -405,7 +412,7 @@ class IncidentEventData(_Object):
   page: WebhookPage
   incident: WebhookIncident
   # Where the receiver leaves.
-  unsubscribe_url: str
+  unsubscribe_url: str = field(repr=False)
 
 
 @dataclass(frozen=True)
@@ -415,7 +422,7 @@ class MaintenanceEventData(_Object):
   page: WebhookPage
   maintenance: WebhookMaintenance
   # Where the receiver leaves.
-  unsubscribe_url: str
+  unsubscribe_url: str = field(repr=False)
 
 
 @dataclass(frozen=True)
@@ -427,3 +434,15 @@ class WebhookEvent:
   timestamp: datetime
   # The data of a known type; a `dict` as the service sent it for any other.
   data: Union[SubscriptionConfirmData, IncidentEventData, MaintenanceEventData, Any]
+
+  def __repr__(self) -> str:
+    data = self.data
+    if isinstance(data, dict):
+      data = {
+        name: "<redacted>" if name in ("confirm_url", "unsubscribe_url") else value
+        for name, value in data.items()
+      }
+    return (
+      f"WebhookEvent(id={self.id!r}, type={self.type!r}, "
+      f"timestamp={self.timestamp!r}, data={data!r})"
+    )

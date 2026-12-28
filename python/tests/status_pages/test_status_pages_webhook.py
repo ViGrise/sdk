@@ -61,6 +61,18 @@ def test_every_message_type_has_its_typed_data(message):
     assert data == message["data"]
 
 
+@pytest.mark.parametrize("message", MESSAGES, ids=lambda message: message["type"])
+def test_repr_holds_no_link_that_carries_a_token(message):
+  data = dict(message["data"])
+  for name in ("confirm_url", "unsubscribe_url"):
+    if name in data or message["type"] == "component.added_later":
+      data[name] = "https://acme.pages.test/subscriptions/t0ken"
+  body = json.dumps({**message, "data": data})
+  event = verify_webhook(SECRET, signed_headers(body), body, now=NOW)
+  assert "t0ken" not in repr(event)
+  assert "t0ken" not in repr(event.data) or isinstance(event.data, dict)
+
+
 def test_a_changed_body_is_refused_with_an_error_of_this_client():
   body = json.dumps(MESSAGES[1])
   with pytest.raises(WebhookVerificationError) as raised:
