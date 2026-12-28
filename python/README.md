@@ -11,7 +11,7 @@ pip install "vigrise[speech,storage]"
 | --- | --- | --- |
 | `requests` | `requests` | `vigrise.auth.requests_auth.ViGriseAuth` |
 | `httpx` | `httpx` | `vigrise.auth.httpx_auth.ViGriseHttpxAuth` |
-| `speech`, `storage` | `httpx` | `vigrise.speech`, `vigrise.storage` |
+| `speech`, `status-pages`, `storage` | `httpx` | `vigrise.speech`, `vigrise.status_pages`, `vigrise.storage` |
 | `accounts` | `httpx`, `PyJWT[crypto]` | `vigrise.accounts`: OAuth2/OIDC and back-channel logout |
 | `all` | every extra | |
 
