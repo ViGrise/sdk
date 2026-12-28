@@ -191,11 +191,11 @@ export interface NewIncidentUpdate {
   /** State of the incident from now; `resolved` resolves it. */
   state: IncidentState;
   body: string;
-  /** Whether subscribers are told. */
-  notify: boolean;
 }
 
 export interface CreateIncidentUpdateOptions extends CreateOptions {
+  /** Whether subscribers are told; they are when left out. */
+  notify?: boolean;
   /** Changes the affected components. */
   components?: AffectedComponent[];
 }
@@ -245,9 +245,9 @@ export interface UpdateMaintenanceOptions {
   componentIds?: string[];
 }
 
-export interface NewMaintenanceUpdate {
-  body: string;
-  notify: boolean;
+export interface CreateMaintenanceUpdateOptions extends CreateOptions {
+  /** Whether subscribers are told; they are when left out. */
+  notify?: boolean;
 }
 
 export interface Monitor extends Resource {
@@ -327,9 +327,10 @@ export interface Metric extends Resource {
 }
 
 export interface CreateMetricOptions extends CreateOptions {
+  /** The monitor whose latency it takes, with the source `monitor`. */
+  monitorId?: string;
   unit?: string;
   visible?: boolean;
-  position?: number;
 }
 
 export interface UpdateMetricOptions {
@@ -342,6 +343,14 @@ export interface UpdateMetricOptions {
 export interface MetricPoint {
   at: Date;
   value: number;
+}
+
+/** The points of a metric over a span. */
+export interface MetricSeries {
+  /** Length of one averaged step. */
+  stepSeconds: number;
+  /** Oldest first; `at` is the start of a step. */
+  points: MetricPoint[];
 }
 
 /** The service has a default for each field that is left out. */
@@ -360,16 +369,17 @@ export interface Subscriber extends Resource {
   /** Empty means all components. */
   componentIds: string[];
   confirmedAt?: Date;
+  /**
+   * The secret that signs its webhooks, in the answer that creates a webhook
+   * subscriber and in no other; a repeated creation leaves it out. Logging the
+   * subscriber does not show it.
+   */
+  secret?: string;
 }
 
 export interface CreateSubscriberOptions extends CreateOptions {
   /** All components when left out. */
   componentIds?: string[];
-}
-
-export interface WebhookSecretInfo {
-  /** Left out when no secret has been made. */
-  setAt?: Date;
 }
 
 export interface WebhookSecret {
@@ -426,7 +436,7 @@ export interface Provider {
   components: { id: string; name: string }[];
 }
 
-export interface AuditEvent extends Resource {
+export interface AuditEvent extends Omit<Resource, "updatedAt"> {
   action: string;
   targetId: string;
   actorVrn: string;
@@ -448,12 +458,76 @@ export interface Usage {
   confirmedSubscribers: UsageCount;
 }
 
-export interface WebhookEvent {
+/** The page a webhook message is about. */
+export interface WebhookPage {
+  id: string;
+  name: string;
+  url: string;
+}
+
+export interface WebhookIncident {
+  id: string;
+  title: string;
+  impact: Impact;
+  state: IncidentState;
+  startedAt: Date;
+  resolvedAt?: Date;
+  url: string;
+  components: { id: string; name: string; status: ComponentStatus }[];
+  /** Newest first. */
+  updates: { id: string; state: IncidentState; body: string; createdAt: Date }[];
+}
+
+export interface WebhookMaintenance {
+  id: string;
+  title: string;
+  state: MaintenanceState;
+  startsAt: Date;
+  endsAt: Date;
+  url: string;
+  components: { id: string; name: string }[];
+  /** Newest first. */
+  updates: { id: string; body: string; createdAt: Date }[];
+}
+
+export interface SubscriptionConfirmData {
+  page: WebhookPage;
+  /** Where the subscription is confirmed. */
+  confirmUrl: string;
+}
+
+export interface IncidentEventData {
+  page: WebhookPage;
+  incident: WebhookIncident;
+  /** Where the receiver leaves. */
+  unsubscribeUrl: string;
+}
+
+export interface MaintenanceEventData {
+  page: WebhookPage;
+  maintenance: WebhookMaintenance;
+  /** Where the receiver leaves. */
+  unsubscribeUrl: string;
+}
+
+/** A verified webhook; `kind` tells which data `type` carries. */
+export type WebhookEvent = {
   /** Id of the delivery, from the `webhook-id` header. */
   id: string;
-  /** What happened. */
-  type: string;
   timestamp: Date;
-  /** What the event is about, as the service sent it. */
-  data: unknown;
-}
+} & (
+  | { kind: "subscription"; type: "subscription.confirm"; data: SubscriptionConfirmData }
+  | { kind: "incident"; type: "incident.created" | "incident.updated" | "incident.resolved"; data: IncidentEventData }
+  | {
+      kind: "maintenance";
+      type:
+        | "maintenance.scheduled"
+        | "maintenance.started"
+        | "maintenance.updated"
+        | "maintenance.completed"
+        | "maintenance.cancelled";
+      data: MaintenanceEventData;
+    }
+  /** A message this version of the SDK does not know; `data` is as the service sent it. */
+  | { kind: "unknown"; type: string; data: unknown }
+);

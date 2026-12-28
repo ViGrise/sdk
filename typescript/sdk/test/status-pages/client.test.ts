@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { inspect } from "node:util";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StatusPagesClient, StatusPagesError, StatusPagesServiceError } from "../../src/services/status-pages/index.js";
@@ -107,7 +108,7 @@ const calls: Record<string, (c: StatusPagesClient) => Promise<unknown>> = {
   update_incident: (c) => c.updateIncident(p, "inc_1", { impact: "minor" }),
   delete_incident: (c) => c.deleteIncident(p, "inc_1"),
   create_incident_update: (c) =>
-    c.createIncidentUpdate(p, "inc_1", { state: "resolved", body: "Fixed", notify: true }, { idempotencyKey }),
+    c.createIncidentUpdate(p, "inc_1", { state: "resolved", body: "Fixed" }, { notify: true, idempotencyKey }),
   edit_incident_update: (c) => c.editIncidentUpdate(p, "inc_1", "upd_1", "Fixed now"),
   list_maintenances: (c) => c.listMaintenances(p),
   create_maintenance: (c) =>
@@ -119,8 +120,7 @@ const calls: Record<string, (c: StatusPagesClient) => Promise<unknown>> = {
   get_maintenance: (c) => c.getMaintenance(p, "mnt_1"),
   update_maintenance: (c) => c.updateMaintenance(p, "mnt_1", { endsAt: new Date("2026-12-29T12:00:00Z") }),
   delete_maintenance: (c) => c.deleteMaintenance(p, "mnt_1"),
-  create_maintenance_update: (c) =>
-    c.createMaintenanceUpdate(p, "mnt_1", { body: "Halfway", notify: true }, { idempotencyKey }),
+  create_maintenance_update: (c) => c.createMaintenanceUpdate(p, "mnt_1", "Halfway", { notify: true, idempotencyKey }),
   start_maintenance: (c) => c.startMaintenance(p, "mnt_1"),
   complete_maintenance: (c) => c.completeMaintenance(p, "mnt_1"),
   cancel_maintenance: (c) => c.cancelMaintenance(p, "mnt_1"),
@@ -162,8 +162,9 @@ const calls: Record<string, (c: StatusPagesClient) => Promise<unknown>> = {
   delete_monitor: (c) => c.deleteMonitor(p, "mon_1"),
   list_check_results: (c) => c.listCheckResults(p, "mon_1", { limit: 2 }),
   list_metrics: (c) => c.listMetrics(p),
-  create_metric: (c) => c.createMetric(p, "Latency", { unit: "ms", visible: false, position: 2, idempotencyKey }),
-  update_metric: (c) => c.updateMetric(p, "met_1", { visible: true }),
+  create_metric: (c) =>
+    c.createMetric(p, "Latency", "monitor", { monitorId: "mon_1", unit: "ms", visible: false, idempotencyKey }),
+  update_metric: (c) => c.updateMetric(p, "met_1", { visible: true, position: 2 }),
   delete_metric: (c) => c.deleteMetric(p, "met_1"),
   put_metric_points: (c) => c.putMetricPoints(p, "met_1", [{ at, value: 1.5 }]),
   get_metric_points: (c) => c.getMetricPoints(p, "met_1", { from: at, to: later, stepSeconds: 300 }),
@@ -171,8 +172,7 @@ const calls: Record<string, (c: StatusPagesClient) => Promise<unknown>> = {
   create_subscriber: (c) =>
     c.createSubscriber(p, "email", "reader@example.com", { componentIds: ["cmp_1"], idempotencyKey }),
   delete_subscriber: (c) => c.deleteSubscriber(p, "sub_1"),
-  get_webhook_secret: (c) => c.getWebhookSecret(p),
-  rotate_webhook_secret: (c) => c.rotateWebhookSecret(p),
+  rotate_subscriber_secret: (c) => c.rotateSubscriberSecret(p, "sub_2"),
   list_domains: (c) => c.listDomains(p),
   create_domain: (c) => c.createDomain(p, "status.example.com", { idempotencyKey }),
   delete_domain: (c) => c.deleteDomain(p, "dom_1"),
@@ -236,10 +236,28 @@ describe("StatusPagesClient", () => {
     reply = answer("list:check_result");
     expect((await client.listCheckResults("pg_1", "mon_1")).data[0]!.at).toEqual(at);
     reply = answer("points");
-    expect(await client.getMetricPoints("pg_1", "met_1")).toEqual([{ at, value: 1.5 }]);
+    expect(await client.getMetricPoints("pg_1", "met_1")).toEqual({ stepSeconds: 300, points: [{ at, value: 1.5 }] });
     reply = answer("usage");
     const usage = await client.getUsage("pg_1");
     expect([usage.components.limit, usage.monitors.limit]).toEqual([10, undefined]);
+  });
+
+  it("returns a one-time secret that logging does not show", async () => {
+    let reply: FakeReply = answer("webhook_subscriber");
+    const { client } = await statusPages(() => reply);
+    const created = await client.createSubscriber("pg_1", "webhook", "https://hooks.example.com/a");
+    reply = answer("webhook_secret");
+    const rotated = await client.rotateSubscriberSecret("pg_1", "sub_2");
+    for (const holder of [created, rotated]) {
+      const secret = holder.secret!;
+      expect(secret).toMatch(/^whsec_/);
+      expect(inspect(holder)).not.toContain(secret.slice(6));
+      expect(inspect({ nested: [holder] }, { depth: 5 })).not.toContain(secret.slice(6));
+      expect(JSON.parse(JSON.stringify(holder)).secret).toBe(secret);
+    }
+    reply = answer("subscriber");
+    const repeated = await client.createSubscriber("pg_1", "email", "reader@example.com");
+    expect(repeated.secret).toBeUndefined();
   });
 
   it("keeps the keys of audit details as they were recorded", async () => {

@@ -1,3 +1,4 @@
+import { camelize } from "../../common/case.js";
 import {
   header,
   parseBody,
@@ -34,6 +35,18 @@ export async function verifyWebhookSignature(
   await verifySignature(secret, headers, rawBody, options, refuse);
 }
 
+const KINDS: Record<string, "subscription" | "incident" | "maintenance"> = {
+  "subscription.confirm": "subscription",
+  "incident.created": "incident",
+  "incident.updated": "incident",
+  "incident.resolved": "incident",
+  "maintenance.scheduled": "maintenance",
+  "maintenance.started": "maintenance",
+  "maintenance.updated": "maintenance",
+  "maintenance.completed": "maintenance",
+  "maintenance.cancelled": "maintenance",
+};
+
 /** Verifies a webhook and parses its event. `rawBody` is the request body as received, before any JSON parsing. */
 export async function verifyWebhook(
   secret: string,
@@ -43,10 +56,12 @@ export async function verifyWebhook(
 ): Promise<WebhookEvent> {
   await verifyWebhookSignature(secret, headers, rawBody, options);
   const body = parseBody(rawBody, refuse);
+  const kind = Object.hasOwn(KINDS, body.type) ? KINDS[body.type]! : "unknown";
   return {
     id: header(headers, "webhook-id", refuse),
     type: body.type,
     timestamp: new Date(body.timestamp),
-    data: body.data,
-  };
+    kind,
+    data: kind === "unknown" ? body.data : camelize(body.data),
+  } as WebhookEvent;
 }

@@ -6,7 +6,7 @@ import type { Page } from "../../common/pagination.js";
 import type { Credentials, CredentialsProvider } from "../../auth/types.js";
 import { errorFromResponse, StatusPagesError, StatusPagesSigningError, StatusPagesTransportError } from "./error.js";
 import type * as dto from "./dto.js";
-import type { Channel, ComponentStatus } from "./enums.js";
+import type { Channel, ComponentStatus, MetricSource } from "./enums.js";
 
 export interface StatusPagesClientOptions {
   /** Base URL of the service; `VIGRISE_ENDPOINT_URL_STATUS_PAGES` or `VIGRISE_ENDPOINT_URL` when omitted. There is no default host. */
@@ -104,6 +104,14 @@ const metricFields = (options: dto.UpdateMetricOptions) => ({
 
 /** Turns the `at` of a check result or a metric point into a date. */
 const timed = <T>(entry: { at: string | Date }): T => ({ ...entry, at: new Date(entry.at) }) as T;
+
+const REDACT = Symbol.for("nodejs.util.inspect.custom");
+
+/** Keeps the one-time secret of an answer out of what `console.log` and `util.inspect` show. */
+function hideSecret<T extends { secret?: string }>(answer: T): T {
+  if (answer.secret === undefined) return answer;
+  return Object.defineProperty(answer, REDACT, { value: () => ({ ...answer, secret: "<redacted>" }) });
+}
 
 /** A client for ViGrise Status Pages. Every call is VGR4-signed for the `status-pages` service. */
 export class StatusPagesClient {
@@ -323,7 +331,12 @@ export class StatusPagesClient {
     update: dto.NewIncidentUpdate,
     options: dto.CreateIncidentUpdateOptions = {},
   ): Promise<dto.Incident> {
-    const fields = { state: update.state, body: update.body, notify: update.notify, components: options.components };
+    const fields = {
+      state: update.state,
+      body: update.body,
+      notify: options.notify,
+      components: options.components,
+    };
     return this.create(pagePath(pageId, `/incidents/${segment(incidentId)}/updates`), fields, options);
   }
 
@@ -391,11 +404,11 @@ export class StatusPagesClient {
   createMaintenanceUpdate(
     pageId: string,
     maintenanceId: string,
-    update: dto.NewMaintenanceUpdate,
-    options: dto.CreateOptions = {},
+    body: string,
+    options: dto.CreateMaintenanceUpdateOptions = {},
   ): Promise<dto.Maintenance> {
     const path = pagePath(pageId, `/maintenances/${segment(maintenanceId)}/updates`);
-    return this.create(path, { body: update.body, notify: update.notify }, options);
+    return this.create(path, { body, notify: options.notify }, options);
   }
 
   private maintenanceAction(pageId: string, maintenanceId: string, action: string): Promise<dto.Maintenance> {
@@ -451,9 +464,15 @@ export class StatusPagesClient {
     return this.list(pagePath(pageId, "/metrics"), options);
   }
 
-  /** Creates a metric that takes points from the project. */
-  createMetric(pageId: string, name: string, options: dto.CreateMetricOptions = {}): Promise<dto.Metric> {
-    return this.create(pagePath(pageId, "/metrics"), metricFields({ ...options, name }), options);
+  /** Creates a metric: a `custom` one takes points from the project. */
+  createMetric(
+    pageId: string,
+    name: string,
+    source: MetricSource,
+    options: dto.CreateMetricOptions = {},
+  ): Promise<dto.Metric> {
+    const fields = { name, source, monitor_id: options.monitorId, unit: options.unit, visible: options.visible };
+    return this.create(pagePath(pageId, "/metrics"), fields, options);
   }
 
   updateMetric(pageId: string, metricId: string, options: dto.UpdateMetricOptions): Promise<dto.Metric> {
@@ -478,41 +497,38 @@ export class StatusPagesClient {
     pageId: string,
     metricId: string,
     options: dto.MetricPointsOptions = {},
-  ): Promise<dto.MetricPoint[]> {
+  ): Promise<dto.MetricSeries> {
     const answer = await this.raw({
       path: pagePath(pageId, `/metrics/${segment(metricId)}/points`),
       query: { from: time(options.from), to: time(options.to), step: options.stepSeconds },
     });
-    return answer.points.map((point: { at: string }) => timed<dto.MetricPoint>(point));
+    const points = answer.points.map((point: { at: string }) => timed<dto.MetricPoint>(point));
+    return { stepSeconds: answer.step, points };
   }
 
   listSubscribers(pageId: string, options: dto.ListOptions = {}): Promise<Page<dto.Subscriber>> {
     return this.list(pagePath(pageId, "/subscribers"), options);
   }
 
-  /** Adds a subscriber, who must confirm before messages go out. */
-  createSubscriber(
+  /** Adds a subscriber, who must confirm before messages go out. A new webhook subscriber comes with its `secret`. */
+  async createSubscriber(
     pageId: string,
     channel: Channel,
     address: string,
     options: dto.CreateSubscriberOptions = {},
   ): Promise<dto.Subscriber> {
     const fields = { channel, address, component_ids: options.componentIds };
-    return this.create(pagePath(pageId, "/subscribers"), fields, options);
+    return hideSecret(await this.create<dto.Subscriber>(pagePath(pageId, "/subscribers"), fields, options));
   }
 
   deleteSubscriber(pageId: string, subscriberId: string): Promise<void> {
     return this.nothing({ method: "DELETE", path: pagePath(pageId, `/subscribers/${segment(subscriberId)}`) });
   }
 
-  /** When the webhook secret of the page was set. */
-  getWebhookSecret(pageId: string): Promise<dto.WebhookSecretInfo> {
-    return this.json({ path: pagePath(pageId, "/webhook-secret") });
-  }
-
-  /** Creates the webhook secret of the page, or replaces it. It is shown this once. */
-  rotateWebhookSecret(pageId: string): Promise<dto.WebhookSecret> {
-    return this.json({ method: "POST", path: pagePath(pageId, "/webhook-secret/rotate") });
+  /** Replaces the secret of a webhook subscriber. It is shown this once. */
+  async rotateSubscriberSecret(pageId: string, subscriberId: string): Promise<dto.WebhookSecret> {
+    const path = pagePath(pageId, `/subscribers/${segment(subscriberId)}/rotate-secret`);
+    return hideSecret(await this.json<dto.WebhookSecret>({ method: "POST", path }));
   }
 
   listDomains(pageId: string, options: dto.ListOptions = {}): Promise<Page<dto.Domain>> {
