@@ -298,6 +298,8 @@ async def test_answers_become_typed_objects(make_client):
   domain = await call(client, "check_domain", P, "dom_1")
   assert (domain.problem, domain.cname_target) == (DomainProblem.PROXIED, "acme.pages.test")
 
+  assert domain.current_target == "old.pages.test"
+
   for sent in ["certificate", "provider"]:
     replies.append(httpx.Response(200, json={**OBJECTS["domain"], "problem": sent}))
     domain = await call(client, "check_domain", P, "dom_1")

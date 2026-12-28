@@ -176,7 +176,8 @@ itself is refused. Set one CNAME record for the host that points to
 `cname_target`, the address of the page (`<slug>.<pages domain>`). Do not proxy
 the record on your side: a proxied host answers with addresses of the proxy and
 shows no CNAME. After you change the slug of the page, point the record to the
-new target. `check_domain` checks the domain again, and `problem` names what it
+new target: an `active` domain whose `current_target`, what the record named at
+the last check, differs from `cname_target` needs this. `check_domain` checks the domain again, and `problem` names what it
 found:
 
 | `problem` | Meaning |

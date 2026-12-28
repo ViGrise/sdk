@@ -186,6 +186,7 @@
       "host": "status.example.com",
       "state": "pending",
       "cname_target": "acme.pages.test",
+      "current_target": "old.pages.test",
       "checked_at": "2026-12-29T10:00:00Z",
       "problem": "proxied",
       "created_at": "2026-12-29T10:00:00Z",

@@ -16,6 +16,9 @@ pub struct Domain {
   /// page. The record must not be proxied, and needs the new target after the
   /// slug of the page changes.
   pub cname_target: String,
+  /// What the record named at the last check.
+  #[serde(default)]
+  pub current_target: Option<String>,
   /// Time of the last check.
   #[serde(default)]
   pub checked_at: Option<DateTime<Utc>>,

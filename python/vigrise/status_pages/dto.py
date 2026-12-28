@@ -269,6 +269,8 @@ class Domain(_Resource):
   # Target of the one CNAME record to set for the host: the address of the page. The record must
   # not be proxied, and needs the new target after the slug of the page changes.
   cname_target: str
+  # What the record named at the last check.
+  current_target: Optional[str]
   checked_at: Optional[datetime]
   problem: Optional[DomainProblem]
 

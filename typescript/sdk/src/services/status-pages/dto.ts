@@ -401,6 +401,8 @@ export interface Domain extends Resource {
    * the page changes.
    */
   cnameTarget: string;
+  /** What the record named at the last check. */
+  currentTarget?: string;
   checkedAt?: Date;
   /** What the last check found wrong. */
   problem?: DomainProblem;

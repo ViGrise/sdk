@@ -238,6 +238,7 @@ describe("StatusPagesClient", () => {
     reply = answer("domain");
     const domain = await client.checkDomain("pg_1", "dom_1");
     expect([domain.problem, domain.cnameTarget]).toEqual(["proxied", "acme.pages.test"]);
+    expect(domain.currentTarget).toBe("old.pages.test");
     expect(domain).not.toHaveProperty("txtName");
     reply = answer("points");
     expect(await client.getMetricPoints("pg_1", "met_1")).toEqual({ stepSeconds: 300, points: [{ at, value: 1.5 }] });

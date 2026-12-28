@@ -689,6 +689,7 @@ async fn answers_become_typed_objects() {
   let domain = client.check_domain("pg_1", "dom_1").await.unwrap();
   assert_eq!(domain.problem, Some(DomainProblem::Proxied));
   assert_eq!(domain.cname_target, "acme.pages.test");
+  assert_eq!(domain.current_target.as_deref(), Some("old.pages.test"));
 
   for (sent, known) in [
     ("certificate", DomainProblem::Certificate),
