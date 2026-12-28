@@ -59,7 +59,7 @@ describe("StorageClient buckets", () => {
   it("keeps the status and body of an answer that is not an error envelope", async () => {
     const { client } = await storage(() => ({ status: 502, body: "bad gateway" }));
     const error = await client.getBucket("nope").catch((e) => e);
-    expect(error).toMatchObject({ status: 502, code: "UnknownError", message: "bad gateway" });
+    expect(error).toMatchObject({ status: 502, code: "UnknownError", message: "HTTP 502: bad gateway" });
   });
 });
 

@@ -1,4 +1,4 @@
-import { parseErrorEnvelope } from "../../common/envelope.js";
+import { foreignAnswer, parseErrorEnvelope } from "../../common/envelope.js";
 
 /**
  * An error of a Storage call. `status` is the HTTP status of the service's
@@ -21,5 +21,5 @@ export class StorageError extends Error {
 export function errorFromResponse(status: number, body: string): StorageError {
   const envelope = parseErrorEnvelope(body);
   if (envelope?.code !== undefined) return new StorageError(status, envelope.code, envelope.message);
-  return new StorageError(status, "UnknownError", body);
+  return new StorageError(status, "UnknownError", foreignAnswer(status, body));
 }

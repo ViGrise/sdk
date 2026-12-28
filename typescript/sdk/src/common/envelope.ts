@@ -26,3 +26,19 @@ export function parseErrorEnvelope(body: string): ErrorEnvelope | undefined {
   }
   return undefined;
 }
+
+/** The longest quote of a body that is not one of the services' own answers, in characters. */
+const QUOTED = 200;
+
+/** The start of a body as an error quotes it. */
+export function excerpt(body: string): string {
+  return Array.from(body.trim().slice(0, 2 * QUOTED))
+    .slice(0, QUOTED)
+    .join("");
+}
+
+/** The message of an error answer that is not the services' envelope, such as a proxy's page. */
+export function foreignAnswer(status: number, body: string): string {
+  const quote = excerpt(body);
+  return quote ? `HTTP ${status}: ${quote}` : `HTTP ${status}`;
+}

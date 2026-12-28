@@ -1,3 +1,4 @@
+import { withUserAgent } from "../common/agent.js";
 import { resolveCredentials } from "./credentials.js";
 import { signRequest } from "./signer.js";
 import type { Credentials, CredentialsProvider } from "./types.js";
@@ -35,5 +36,5 @@ export async function signedFetch(
   for (const [name, value] of Object.entries(signed)) {
     headers.set(name, value);
   }
-  return fetch(input, { ...init, headers });
+  return fetch(input, { ...init, headers: withUserAgent(headers) });
 }

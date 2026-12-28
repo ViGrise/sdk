@@ -1,4 +1,4 @@
-import { parseErrorEnvelope } from "../../common/envelope.js";
+import { foreignAnswer, parseErrorEnvelope } from "../../common/envelope.js";
 
 /** Base of every error the Status Pages client raises. */
 export class StatusPagesError extends Error {
@@ -51,5 +51,5 @@ export function errorFromResponse(status: number, body: string): StatusPagesServ
       envelope.resourceId,
       envelope.details,
     );
-  return new StatusPagesServiceError(status, "UnknownError", body, undefined, {});
+  return new StatusPagesServiceError(status, "UnknownError", foreignAnswer(status, body), undefined, {});
 }

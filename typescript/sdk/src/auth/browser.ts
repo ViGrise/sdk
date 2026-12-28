@@ -1,6 +1,7 @@
 // Entry point for browsers and other runtimes without Node built-ins. Signing
 // uses Web Crypto, and credentials are always passed in: a backend obtains a
 // narrowed role session with `assumeRole` and hands it to the page.
+import { withUserAgent } from "../common/agent.js";
 import type { Credentials, CredentialsProvider } from "./types.js";
 import { signRequest } from "./webcrypto.js";
 
@@ -40,5 +41,5 @@ export async function signedFetch(
   for (const [name, value] of Object.entries(signed)) {
     headers.set(name, value);
   }
-  return fetch(input, { ...init, headers });
+  return fetch(input, { ...init, headers: withUserAgent(headers) });
 }

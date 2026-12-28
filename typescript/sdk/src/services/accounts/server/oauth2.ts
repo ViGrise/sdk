@@ -1,3 +1,5 @@
+import { withUserAgent } from "../../../common/agent.js";
+import { excerpt } from "../../../common/envelope.js";
 import { createHash, randomBytes } from "node:crypto";
 
 import { decodeProtectedHeader, jwtVerify } from "jose";
@@ -133,7 +135,7 @@ export class OAuth2Client {
     try {
       response = await fetch(this.options.tokenEndpoint, {
         method: "POST",
-        headers: { accept: "application/json", "content-type": "application/x-www-form-urlencoded" },
+        headers: withUserAgent({ accept: "application/json", "content-type": "application/x-www-form-urlencoded" }),
         body: form.toString(),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
@@ -142,7 +144,7 @@ export class OAuth2Client {
     }
     if (!response.ok) {
       throw new TokenExchangeError(
-        `authorization code exchange failed: status ${response.status}: ${await response.text().catch(() => "")}`,
+        `authorization code exchange failed: status ${response.status}: ${excerpt(await response.text().catch(() => ""))}`,
       );
     }
     let raw: any;
