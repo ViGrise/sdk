@@ -25,6 +25,7 @@ No feature is on by default. `vigrise::auth` is always available.
 | `service-delegation` | Internal ViGrise service delegation helpers (use with `storage` or `verify`) |
 | `storage` | `vigrise::storage`: the Storage client |
 | `speech` | `vigrise::speech`: the Speech client and webhook verification |
+| `status-pages` | `vigrise::status_pages`: the Status Pages client and webhook verification |
 
 ## Guides
 

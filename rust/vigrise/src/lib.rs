@@ -25,3 +25,8 @@ pub use services::storage;
 #[cfg(feature = "speech")]
 #[cfg_attr(docsrs, doc(cfg(feature = "speech")))]
 pub use services::speech;
+
+/// Client for ViGrise Status Pages.
+#[cfg(feature = "status-pages")]
+#[cfg_attr(docsrs, doc(cfg(feature = "status-pages")))]
+pub use services::status_pages;

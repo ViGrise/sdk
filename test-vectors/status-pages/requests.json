@@ -1,0 +1,918 @@
+{
+  "description": "Requests of the Status Pages service API and the answers to them. Every SDK sends each operation with the method, target and body listed and reads the answer. 'answer' names an object of 'objects': 'list:<name>' is a cursor page of it, 'providers' the list of providers, 'none' an answer without content.",
+  "objects": {
+    "page": {
+      "id": "pg_1",
+      "name": "Acme",
+      "slug": "acme",
+      "url": "https://acme.pages.test",
+      "description": "Our systems",
+      "language": "en",
+      "time_zone": "UTC",
+      "state": "draft",
+      "visibility": "public",
+      "logo_url": null,
+      "support_url": null,
+      "auto_incidents": true,
+      "status": "operational",
+      "published_at": null,
+      "suspended_reason": null,
+      "created_at": "2026-12-29T10:00:00Z",
+      "updated_at": "2026-12-29T10:00:00Z"
+    },
+    "component_group": {
+      "id": "grp_1",
+      "name": "Core",
+      "position": 0,
+      "created_at": "2026-12-29T10:00:00Z",
+      "updated_at": "2026-12-29T10:00:00Z"
+    },
+    "component": {
+      "id": "cmp_1",
+      "name": "API",
+      "description": "",
+      "group_id": null,
+      "position": 0,
+      "status": "degraded",
+      "status_source": "person",
+      "provider": {
+        "provider_id": "cloud",
+        "component_id": "dns"
+      },
+      "show_uptime": true,
+      "uptime_90d": 99.5,
+      "created_at": "2026-12-29T10:00:00Z",
+      "updated_at": "2026-12-29T10:00:00Z"
+    },
+    "incident": {
+      "id": "inc_1",
+      "title": "Errors",
+      "impact": "major",
+      "state": "investigating",
+      "automatic": false,
+      "started_at": "2026-12-29T10:00:00Z",
+      "resolved_at": null,
+      "components": [
+        {
+          "id": "cmp_1",
+          "status": "partial_outage"
+        }
+      ],
+      "updates": [
+        {
+          "id": "upd_1",
+          "state": "investigating",
+          "body": "Looking",
+          "edited_at": null,
+          "author": "person",
+          "created_at": "2026-12-29T10:00:00Z",
+          "updated_at": "2026-12-29T10:00:00Z"
+        }
+      ],
+      "created_at": "2026-12-29T10:00:00Z",
+      "updated_at": "2026-12-29T10:00:00Z"
+    },
+    "maintenance": {
+      "id": "mnt_1",
+      "title": "Upgrade",
+      "state": "scheduled",
+      "starts_at": "2026-12-29T10:00:00Z",
+      "ends_at": "2026-12-29T11:00:00Z",
+      "component_ids": [
+        "cmp_1"
+      ],
+      "updates": [
+        {
+          "id": "upd_2",
+          "body": "Planned",
+          "created_at": "2026-12-29T10:00:00Z",
+          "updated_at": "2026-12-29T10:00:00Z"
+        }
+      ],
+      "created_at": "2026-12-29T10:00:00Z",
+      "updated_at": "2026-12-29T10:00:00Z"
+    },
+    "incident_template": {
+      "id": "tpl_1",
+      "name": "Outage",
+      "title": "API down",
+      "impact": "critical",
+      "state": "investigating",
+      "body": "We look",
+      "component_ids": [
+        "cmp_1"
+      ],
+      "created_at": "2026-12-29T10:00:00Z",
+      "updated_at": "2026-12-29T10:00:00Z"
+    },
+    "monitor": {
+      "id": "mon_1",
+      "name": "Health",
+      "component_id": "cmp_1",
+      "url": "https://acme.test/health",
+      "method": "GET",
+      "expected_status": [
+        "2xx",
+        "301"
+      ],
+      "body_contains": null,
+      "header_names": [
+        "authorization"
+      ],
+      "interval_seconds": 60,
+      "timeout_ms": 5000,
+      "degraded_above_ms": null,
+      "enabled": true,
+      "paused_reason": null,
+      "status": "operational",
+      "last_checked_at": "2026-12-29T10:00:00Z",
+      "created_at": "2026-12-29T10:00:00Z",
+      "updated_at": "2026-12-29T10:00:00Z"
+    },
+    "check_result": {
+      "at": "2026-12-29T10:00:00Z",
+      "probe": "prb_1",
+      "ok": false,
+      "status_code": 503,
+      "latency_ms": 120,
+      "error": "status"
+    },
+    "metric": {
+      "id": "met_1",
+      "name": "Latency",
+      "unit": "ms",
+      "source": "custom",
+      "monitor_id": null,
+      "visible": true,
+      "position": 0,
+      "created_at": "2026-12-29T10:00:00Z",
+      "updated_at": "2026-12-29T10:00:00Z"
+    },
+    "points": {
+      "points": [
+        {
+          "at": "2026-12-29T10:00:00Z",
+          "value": 1.5
+        }
+      ]
+    },
+    "subscriber": {
+      "id": "sub_1",
+      "channel": "email",
+      "address": "reader@example.com",
+      "state": "pending",
+      "component_ids": [],
+      "confirmed_at": null,
+      "created_at": "2026-12-29T10:00:00Z",
+      "updated_at": "2026-12-29T10:00:00Z"
+    },
+    "webhook_secret_info": {
+      "set_at": "2026-12-29T10:00:00Z"
+    },
+    "webhook_secret": {
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw"
+    },
+    "domain": {
+      "id": "dom_1",
+      "host": "status.example.com",
+      "state": "pending",
+      "cname_target": "pages.test",
+      "txt_name": "_vigrise.status.example.com",
+      "txt_value": "proof",
+      "checked_at": null,
+      "problem": null,
+      "created_at": "2026-12-29T10:00:00Z",
+      "updated_at": "2026-12-29T10:00:00Z"
+    },
+    "audience_group": {
+      "id": "aud_1",
+      "name": "Partners",
+      "component_ids": [
+        "cmp_1"
+      ],
+      "created_at": "2026-12-29T10:00:00Z",
+      "updated_at": "2026-12-29T10:00:00Z"
+    },
+    "visitor": {
+      "id": "vis_1",
+      "email": null,
+      "email_domain": "example.com",
+      "audience_group_ids": [
+        "aud_1"
+      ],
+      "last_seen_at": null,
+      "created_at": "2026-12-29T10:00:00Z",
+      "updated_at": "2026-12-29T10:00:00Z"
+    },
+    "provider": {
+      "id": "cloud",
+      "name": "Cloud",
+      "components": [
+        {
+          "id": "dns",
+          "name": "DNS"
+        }
+      ]
+    },
+    "audit_event": {
+      "id": "evt_1",
+      "action": "UpdatePage",
+      "target_id": "pg_1",
+      "actor_vrn": "vrn:vigrise:iam::p:user/u",
+      "source_identity": null,
+      "details": {
+        "changed_fields": [
+          "name"
+        ],
+        "old_name": null
+      },
+      "created_at": "2026-12-29T10:00:00Z",
+      "updated_at": "2026-12-29T10:00:00Z"
+    },
+    "usage": {
+      "components": {
+        "used": 1,
+        "limit": 10
+      },
+      "monitors": {
+        "used": 0,
+        "limit": null
+      },
+      "confirmed_subscribers": {
+        "used": 3,
+        "limit": 100
+      }
+    }
+  },
+  "next_cursor": "next-1",
+  "requests": [
+    {
+      "operation": "list_pages",
+      "method": "GET",
+      "target": "/v1/pages?cursor=a%2Fb%20c&limit=10",
+      "body": null,
+      "answer": "list:page"
+    },
+    {
+      "operation": "create_page",
+      "method": "POST",
+      "target": "/v1/pages",
+      "body": {
+        "name": "Acme",
+        "slug": "acme",
+        "description": "Our systems",
+        "language": "vi",
+        "time_zone": "Asia/Ho_Chi_Minh",
+        "visibility": "private",
+        "support_url": "https://acme.test/help",
+        "auto_incidents": false
+      },
+      "answer": "page",
+      "idempotency_key": "key-1"
+    },
+    {
+      "operation": "get_page",
+      "method": "GET",
+      "target": "/v1/pages/pg%2F1",
+      "body": null,
+      "answer": "page"
+    },
+    {
+      "operation": "update_page",
+      "method": "PATCH",
+      "target": "/v1/pages/pg_1",
+      "body": {
+        "name": "Acme 2",
+        "support_url": null
+      },
+      "answer": "page"
+    },
+    {
+      "operation": "delete_page",
+      "method": "DELETE",
+      "target": "/v1/pages/pg_1",
+      "body": null,
+      "answer": "page"
+    },
+    {
+      "operation": "publish_page",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/publish",
+      "body": null,
+      "answer": "page"
+    },
+    {
+      "operation": "unpublish_page",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/unpublish",
+      "body": null,
+      "answer": "page"
+    },
+    {
+      "operation": "delete_page_logo",
+      "method": "DELETE",
+      "target": "/v1/pages/pg_1/logo",
+      "body": null,
+      "answer": "page"
+    },
+    {
+      "operation": "list_component_groups",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/component-groups",
+      "body": null,
+      "answer": "list:component_group"
+    },
+    {
+      "operation": "create_component_group",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/component-groups",
+      "body": {
+        "name": "Core"
+      },
+      "answer": "component_group",
+      "idempotency_key": "key-1"
+    },
+    {
+      "operation": "update_component_group",
+      "method": "PATCH",
+      "target": "/v1/pages/pg_1/component-groups/grp_1",
+      "body": {
+        "name": "Edge"
+      },
+      "answer": "component_group"
+    },
+    {
+      "operation": "delete_component_group",
+      "method": "DELETE",
+      "target": "/v1/pages/pg_1/component-groups/grp_1",
+      "body": null,
+      "answer": "component_group"
+    },
+    {
+      "operation": "list_components",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/components?limit=100",
+      "body": null,
+      "answer": "list:component"
+    },
+    {
+      "operation": "create_component",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/components",
+      "body": {
+        "name": "API",
+        "description": "Public API",
+        "group_id": "grp_1",
+        "show_uptime": false,
+        "provider": {
+          "provider_id": "cloud",
+          "component_id": "dns"
+        }
+      },
+      "answer": "component",
+      "idempotency_key": "key-1"
+    },
+    {
+      "operation": "get_component",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/components/cmp_1",
+      "body": null,
+      "answer": "component"
+    },
+    {
+      "operation": "update_component",
+      "method": "PATCH",
+      "target": "/v1/pages/pg_1/components/cmp_1",
+      "body": {
+        "group_id": null,
+        "provider": null
+      },
+      "answer": "component"
+    },
+    {
+      "operation": "delete_component",
+      "method": "DELETE",
+      "target": "/v1/pages/pg_1/components/cmp_1",
+      "body": null,
+      "answer": "component"
+    },
+    {
+      "operation": "set_component_status",
+      "method": "PUT",
+      "target": "/v1/pages/pg_1/components/cmp_1/status",
+      "body": {
+        "status": "major_outage"
+      },
+      "answer": "component"
+    },
+    {
+      "operation": "return_component_status_to_automatic",
+      "method": "PUT",
+      "target": "/v1/pages/pg_1/components/cmp_1/status",
+      "body": {
+        "status": null
+      },
+      "answer": "component"
+    },
+    {
+      "operation": "order_components",
+      "method": "PUT",
+      "target": "/v1/pages/pg_1/components/order",
+      "body": {
+        "groups": [
+          "grp_1"
+        ],
+        "components": [
+          {
+            "id": "cmp_2",
+            "group_id": "grp_1"
+          },
+          {
+            "id": "cmp_1",
+            "group_id": null
+          }
+        ]
+      },
+      "answer": "none"
+    },
+    {
+      "operation": "list_incidents",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/incidents?state=open",
+      "body": null,
+      "answer": "list:incident"
+    },
+    {
+      "operation": "create_incident",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/incidents",
+      "body": {
+        "title": "Errors",
+        "impact": "major",
+        "state": "investigating",
+        "body": "Looking",
+        "components": [
+          {
+            "id": "cmp_1",
+            "status": "partial_outage"
+          }
+        ],
+        "notify": false,
+        "started_at": "2026-12-29T10:00:00Z"
+      },
+      "answer": "incident",
+      "idempotency_key": "key-1"
+    },
+    {
+      "operation": "get_incident",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/incidents/inc_1",
+      "body": null,
+      "answer": "incident"
+    },
+    {
+      "operation": "update_incident",
+      "method": "PATCH",
+      "target": "/v1/pages/pg_1/incidents/inc_1",
+      "body": {
+        "impact": "minor"
+      },
+      "answer": "incident"
+    },
+    {
+      "operation": "delete_incident",
+      "method": "DELETE",
+      "target": "/v1/pages/pg_1/incidents/inc_1",
+      "body": null,
+      "answer": "incident"
+    },
+    {
+      "operation": "create_incident_update",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/incidents/inc_1/updates",
+      "body": {
+        "state": "resolved",
+        "body": "Fixed",
+        "notify": true
+      },
+      "answer": "incident",
+      "idempotency_key": "key-1"
+    },
+    {
+      "operation": "edit_incident_update",
+      "method": "PATCH",
+      "target": "/v1/pages/pg_1/incidents/inc_1/updates/upd_1",
+      "body": {
+        "body": "Fixed now"
+      },
+      "answer": "incident"
+    },
+    {
+      "operation": "list_maintenances",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/maintenances",
+      "body": null,
+      "answer": "list:maintenance"
+    },
+    {
+      "operation": "create_maintenance",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/maintenances",
+      "body": {
+        "title": "Upgrade",
+        "starts_at": "2026-12-29T10:00:00Z",
+        "ends_at": "2026-12-29T11:00:00Z",
+        "component_ids": [
+          "cmp_1"
+        ],
+        "body": "Planned",
+        "notify": false
+      },
+      "answer": "maintenance",
+      "idempotency_key": "key-1"
+    },
+    {
+      "operation": "get_maintenance",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/maintenances/mnt_1",
+      "body": null,
+      "answer": "maintenance"
+    },
+    {
+      "operation": "update_maintenance",
+      "method": "PATCH",
+      "target": "/v1/pages/pg_1/maintenances/mnt_1",
+      "body": {
+        "ends_at": "2026-12-29T12:00:00Z"
+      },
+      "answer": "maintenance"
+    },
+    {
+      "operation": "delete_maintenance",
+      "method": "DELETE",
+      "target": "/v1/pages/pg_1/maintenances/mnt_1",
+      "body": null,
+      "answer": "maintenance"
+    },
+    {
+      "operation": "create_maintenance_update",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/maintenances/mnt_1/updates",
+      "body": {
+        "body": "Halfway",
+        "notify": true
+      },
+      "answer": "maintenance",
+      "idempotency_key": "key-1"
+    },
+    {
+      "operation": "start_maintenance",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/maintenances/mnt_1/start",
+      "body": null,
+      "answer": "maintenance"
+    },
+    {
+      "operation": "complete_maintenance",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/maintenances/mnt_1/complete",
+      "body": null,
+      "answer": "maintenance"
+    },
+    {
+      "operation": "cancel_maintenance",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/maintenances/mnt_1/cancel",
+      "body": null,
+      "answer": "maintenance"
+    },
+    {
+      "operation": "list_incident_templates",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/incident-templates",
+      "body": null,
+      "answer": "list:incident_template"
+    },
+    {
+      "operation": "create_incident_template",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/incident-templates",
+      "body": {
+        "name": "Outage",
+        "title": "API down",
+        "impact": "critical",
+        "state": "investigating",
+        "body": "We look",
+        "component_ids": [
+          "cmp_1"
+        ]
+      },
+      "answer": "incident_template",
+      "idempotency_key": "key-1"
+    },
+    {
+      "operation": "update_incident_template",
+      "method": "PATCH",
+      "target": "/v1/pages/pg_1/incident-templates/tpl_1",
+      "body": {
+        "component_ids": []
+      },
+      "answer": "incident_template"
+    },
+    {
+      "operation": "delete_incident_template",
+      "method": "DELETE",
+      "target": "/v1/pages/pg_1/incident-templates/tpl_1",
+      "body": null,
+      "answer": "incident_template"
+    },
+    {
+      "operation": "list_monitors",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/monitors",
+      "body": null,
+      "answer": "list:monitor"
+    },
+    {
+      "operation": "create_monitor",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/monitors",
+      "body": {
+        "name": "Health",
+        "component_id": "cmp_1",
+        "url": "https://acme.test/health",
+        "method": "HEAD",
+        "expected_status": [
+          "2xx",
+          "301"
+        ],
+        "body_contains": "ok",
+        "headers": {
+          "authorization": "Bearer t",
+          "x-api-key": "k"
+        },
+        "interval_seconds": 60,
+        "timeout_ms": 5000,
+        "degraded_above_ms": 800,
+        "enabled": false
+      },
+      "answer": "monitor",
+      "idempotency_key": "key-1"
+    },
+    {
+      "operation": "get_monitor",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/monitors/mon_1",
+      "body": null,
+      "answer": "monitor"
+    },
+    {
+      "operation": "update_monitor",
+      "method": "PATCH",
+      "target": "/v1/pages/pg_1/monitors/mon_1",
+      "body": {
+        "body_contains": null,
+        "degraded_above_ms": null,
+        "headers": {}
+      },
+      "answer": "monitor"
+    },
+    {
+      "operation": "delete_monitor",
+      "method": "DELETE",
+      "target": "/v1/pages/pg_1/monitors/mon_1",
+      "body": null,
+      "answer": "monitor"
+    },
+    {
+      "operation": "list_check_results",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/monitors/mon_1/results?limit=2",
+      "body": null,
+      "answer": "list:check_result"
+    },
+    {
+      "operation": "list_metrics",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/metrics",
+      "body": null,
+      "answer": "list:metric"
+    },
+    {
+      "operation": "create_metric",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/metrics",
+      "body": {
+        "name": "Latency",
+        "unit": "ms",
+        "visible": false,
+        "position": 2
+      },
+      "answer": "metric",
+      "idempotency_key": "key-1"
+    },
+    {
+      "operation": "update_metric",
+      "method": "PATCH",
+      "target": "/v1/pages/pg_1/metrics/met_1",
+      "body": {
+        "visible": true
+      },
+      "answer": "metric"
+    },
+    {
+      "operation": "delete_metric",
+      "method": "DELETE",
+      "target": "/v1/pages/pg_1/metrics/met_1",
+      "body": null,
+      "answer": "metric"
+    },
+    {
+      "operation": "put_metric_points",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/metrics/met_1/points",
+      "body": {
+        "points": [
+          {
+            "at": "2026-12-29T10:00:00Z",
+            "value": 1.5
+          }
+        ]
+      },
+      "answer": "none"
+    },
+    {
+      "operation": "get_metric_points",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/metrics/met_1/points?from=2026-12-29T10%3A00%3A00Z&to=2026-12-29T11%3A00%3A00Z&step=300",
+      "body": null,
+      "answer": "points"
+    },
+    {
+      "operation": "list_subscribers",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/subscribers",
+      "body": null,
+      "answer": "list:subscriber"
+    },
+    {
+      "operation": "create_subscriber",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/subscribers",
+      "body": {
+        "channel": "email",
+        "address": "reader@example.com",
+        "component_ids": [
+          "cmp_1"
+        ]
+      },
+      "answer": "subscriber",
+      "idempotency_key": "key-1"
+    },
+    {
+      "operation": "delete_subscriber",
+      "method": "DELETE",
+      "target": "/v1/pages/pg_1/subscribers/sub_1",
+      "body": null,
+      "answer": "subscriber"
+    },
+    {
+      "operation": "get_webhook_secret",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/webhook-secret",
+      "body": null,
+      "answer": "webhook_secret_info"
+    },
+    {
+      "operation": "rotate_webhook_secret",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/webhook-secret/rotate",
+      "body": null,
+      "answer": "webhook_secret"
+    },
+    {
+      "operation": "list_domains",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/domains",
+      "body": null,
+      "answer": "list:domain"
+    },
+    {
+      "operation": "create_domain",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/domains",
+      "body": {
+        "host": "status.example.com"
+      },
+      "answer": "domain",
+      "idempotency_key": "key-1"
+    },
+    {
+      "operation": "delete_domain",
+      "method": "DELETE",
+      "target": "/v1/pages/pg_1/domains/dom_1",
+      "body": null,
+      "answer": "domain"
+    },
+    {
+      "operation": "check_domain",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/domains/dom_1/check",
+      "body": null,
+      "answer": "domain"
+    },
+    {
+      "operation": "list_audience_groups",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/audience-groups",
+      "body": null,
+      "answer": "list:audience_group"
+    },
+    {
+      "operation": "create_audience_group",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/audience-groups",
+      "body": {
+        "name": "Partners",
+        "component_ids": [
+          "cmp_1"
+        ]
+      },
+      "answer": "audience_group",
+      "idempotency_key": "key-1"
+    },
+    {
+      "operation": "update_audience_group",
+      "method": "PATCH",
+      "target": "/v1/pages/pg_1/audience-groups/aud_1",
+      "body": {
+        "name": "Resellers"
+      },
+      "answer": "audience_group"
+    },
+    {
+      "operation": "delete_audience_group",
+      "method": "DELETE",
+      "target": "/v1/pages/pg_1/audience-groups/aud_1",
+      "body": null,
+      "answer": "audience_group"
+    },
+    {
+      "operation": "list_visitors",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/visitors",
+      "body": null,
+      "answer": "list:visitor"
+    },
+    {
+      "operation": "create_visitor",
+      "method": "POST",
+      "target": "/v1/pages/pg_1/visitors",
+      "body": {
+        "email_domain": "example.com",
+        "audience_group_ids": [
+          "aud_1"
+        ]
+      },
+      "answer": "visitor",
+      "idempotency_key": "key-1"
+    },
+    {
+      "operation": "update_visitor",
+      "method": "PATCH",
+      "target": "/v1/pages/pg_1/visitors/vis_1",
+      "body": {
+        "audience_group_ids": []
+      },
+      "answer": "visitor"
+    },
+    {
+      "operation": "delete_visitor",
+      "method": "DELETE",
+      "target": "/v1/pages/pg_1/visitors/vis_1",
+      "body": null,
+      "answer": "visitor"
+    },
+    {
+      "operation": "list_providers",
+      "method": "GET",
+      "target": "/v1/providers",
+      "body": null,
+      "answer": "providers"
+    },
+    {
+      "operation": "list_audit_events",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/audit-events",
+      "body": null,
+      "answer": "list:audit_event"
+    },
+    {
+      "operation": "get_usage",
+      "method": "GET",
+      "target": "/v1/pages/pg_1/usage",
+      "body": null,
+      "answer": "usage"
+    }
+  ]
+}

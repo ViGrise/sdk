@@ -4,5 +4,7 @@
 pub mod accounts;
 #[cfg(feature = "speech")]
 pub mod speech;
+#[cfg(feature = "status-pages")]
+pub mod status_pages;
 #[cfg(feature = "storage")]
 pub mod storage;
