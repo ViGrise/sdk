@@ -99,6 +99,10 @@ class DomainProblem(OpenEnum):
   # The host answers with addresses of Cloudflare and shows no CNAME.
   PROXIED = "proxied"
   LOOKUP_FAILED = "lookup_failed"
+  # Cloudflare has not issued a certificate for the host yet.
+  CERTIFICATE = "certificate"
+  # Cloudflare could not be reached or refused the host.
+  PROVIDER = "provider"
 
 
 class MetricSource(OpenEnum):

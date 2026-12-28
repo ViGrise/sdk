@@ -266,8 +266,8 @@ class Domain(_Resource):
   # A subdomain of the customer.
   host: str
   state: DomainState
-  # Target of the CNAME record to set for the host, the same for every domain. The record must not
-  # be proxied.
+  # Target of the one CNAME record to set for the host: the address of the page. The record must
+  # not be proxied, and needs the new target after the slug of the page changes.
   cname_target: str
   checked_at: Optional[datetime]
   problem: Optional[DomainProblem]
