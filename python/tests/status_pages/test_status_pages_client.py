@@ -305,6 +305,10 @@ async def test_answers_become_typed_objects(make_client):
     domain = await call(client, "check_domain", P, "dom_1")
     assert domain.problem is DomainProblem[sent.upper()]
 
+  replies.append(answer("monitor"))
+  monitor = await call(client, "get_monitor", P, "mon_1")
+  assert (monitor.interval_seconds, monitor.effective_interval_seconds) == (60, 300)
+
   replies.append(answer("points"))
   series = await call(client, "get_metric_points", P, "met_1")
   assert (series.step_seconds, series.points) == (300, [MetricPoint(AT, 1.5)])

@@ -576,7 +576,8 @@ class StatusPagesClient:
     degraded_above_ms: Union[int, None, Unset] = UNSET,
     enabled: Optional[bool] = None,
   ) -> Monitor:
-    """Changes a monitor. `headers` replaces all of them; `body_contains=None` and `degraded_above_ms=None` remove the check."""
+    """Changes a monitor. `headers` replaces all of them and is needed again when the scheme, host or
+    port of `url` changes; `body_contains=None` and `degraded_above_ms=None` remove the check."""
     return self._call(
       ops.update_monitor(
         page_id,
@@ -1334,7 +1335,8 @@ class AsyncStatusPagesClient:
     degraded_above_ms: Union[int, None, Unset] = UNSET,
     enabled: Optional[bool] = None,
   ) -> Monitor:
-    """Changes a monitor. `headers` replaces all of them; `body_contains=None` and `degraded_above_ms=None` remove the check."""
+    """Changes a monitor. `headers` replaces all of them and is needed again when the scheme, host or
+    port of `url` changes; `body_contains=None` and `degraded_above_ms=None` remove the check."""
     return await self._call(
       ops.update_monitor(
         page_id,

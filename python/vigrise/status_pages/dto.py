@@ -192,7 +192,11 @@ class Monitor(_Resource):
   body_contains: Optional[str]
   # Names of the request headers; the values are never returned.
   header_names: List[str]
+  # The chosen time between checks.
   interval_seconds: int
+  # The time between checks as they run; longer than the chosen one while the plan allows no
+  # shorter.
+  effective_interval_seconds: int
   timeout_ms: int
   degraded_above_ms: Optional[int]
   enabled: bool
