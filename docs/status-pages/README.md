@@ -262,6 +262,11 @@ An incident or maintenance holds its latest 3 updates, newest first, each text
 cut after 2,000 characters; its `url` shows the whole. A receiver gets types
 added later with their data as sent, and should accept them.
 
+A receiver answers with any 2xx status within 10 seconds. Another answer is
+tried again with growing pauses for 24 hours, and a confirmation to a webhook,
+Slack or Teams is tried 3 times. An address that the rules refuse is given up at
+once.
+
 ```rust
 use vigrise::status_pages::{WebhookData, verify_webhook};
 
