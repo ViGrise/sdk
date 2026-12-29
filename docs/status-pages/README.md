@@ -175,7 +175,8 @@ form.
 A metric has a source: `custom` takes the points you send, `monitor` shows the
 latency of the monitor you name in `monitor_id`. `get_metric_points` averages
 the points per step of 60 to 86400 seconds, and answers the step it used with
-the points. A `unit` has at most 20 characters. It takes its span as `from` and `to`, in Python as `from_` and `to`.
+the points. It takes its span as `from` and `to`, in Python as `from_` and `to`.
+A `unit` has at most 20 characters.
 
 ## Monitors
 
@@ -186,10 +187,11 @@ monitor takes the shortest allowed interval from 60 seconds on.
 
 A change of the scheme, host or port of `url` needs `headers` again when the
 monitor has some, so that stored values never reach another target. The monitors
-of a project check one host at most 60 times a minute; a monitor above that
-fails with `LimitExceeded`. A `url` has at most 2,000 characters, `body_contains`
-500 and `degraded_above_ms` 60,000, and a monitor has at most 20 headers; a
-value outside fails with `InvalidRequest`.
+of a project check one host at most 60 rounds a minute; a monitor above that
+fails with `LimitExceeded`. A `url` has at most 2,000 characters,
+`body_contains` 500 and `degraded_above_ms` 60,000, and a monitor has at most 20
+headers, each with a name of at most 100 characters and a value of at most 2,000
+bytes; a value outside fails with `InvalidRequest`.
 
 ## Subscribers
 
@@ -198,8 +200,8 @@ on `hooks.slack.com`, Teams one of its workflows on a host below
 `.environment.api.powerplatform.com`. The links in messages that confirm and
 leave a subscription are on the host `links.<pages domain>`, and keep working
 after the page changes its slug. The service limits how many confirmations go
-out to one address and for one project, and fails above that with
-`LimitExceeded`.
+out to one address and for one project, on Free for the organization, and fails
+above that with `LimitExceeded`.
 
 ## Custom domains
 
@@ -298,11 +300,11 @@ if isinstance(event.data, IncidentEventData):
 Service errors carry the HTTP status, the `code` and `message` of the error
 envelope, and its extra fields. `LimitExceeded` names the `quota` when a limit
 of the plan was reached, and has none for a fixed bound of the service, such as
-25 metrics or 50 open incidents of a page. Transport,
+50 component groups, 25 metrics or 50 open incidents of a page. Transport,
 signing and timeout failures are separate error types. Nothing is retried
 automatically; pass `idempotency_key` (`idempotencyKey`) to a call that creates
-something to repeat it safely. A repeat answers the resource as it is, without
-a secret that is shown once; when the resource is gone, it fails with
+something to repeat it safely. A repeat answers the resource as it is, without a
+secret that is shown once; when the resource is gone, it fails with
 `IdempotencyReplayed`, whose `resource_id` names what the key created. A
 repeated creation of a webhook subscriber therefore has no `secret`: if the
 first answer was lost, call `rotate_subscriber_secret` with the id of the
