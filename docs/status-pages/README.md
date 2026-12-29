@@ -18,6 +18,12 @@ The service has no default host. Pass the address to the client, or set
 TypeScript and Python constructors fail, and every call of the Rust client
 returns `StatusPagesError::MissingEndpoint`.
 
+## Pages
+
+`slug` is the first label of the page's address. A reserved word, such as a
+system name, a well-known brand, `cname`, `origin` or `links`, fails with
+`SlugTaken`, as does a slug that another page holds.
+
 ## Set the status of a component
 
 ```rust
@@ -52,7 +58,9 @@ with StatusPagesClient(endpoint=endpoint) as status_pages:
 An incident gives its components the statuses you name; resolving it returns them
 to automatic. An update that reopens it sets the statuses in its `components`,
 or applies the last ones again without them. Subscribers are told of an incident, a maintenance and their
-messages unless `notify` is false.
+messages unless `notify` is false. An incident without components reaches only
+the subscribers who follow every component. A maintenance that has started takes
+a change of `title` and `ends_at` alone.
 
 ```rust
 use vigrise::status_pages::*;
@@ -169,10 +177,33 @@ latency of the monitor you name in `monitor_id`. `get_metric_points` averages
 the points per step of 60 to 86400 seconds, and answers the step it used with
 the points. It takes its span as `from` and `to`, in Python as `from_` and `to`.
 
+## Monitors
+
+A monitor runs every `interval_seconds`: 30, 60, 300, 600 or 1800. While the
+plan of the project allows no interval that short, it runs every
+`effective_interval_seconds` and keeps the chosen value. Without a value, a new
+monitor takes the shortest allowed interval from 60 seconds on.
+
+A change of the scheme, host or port of `url` needs `headers` again when the
+monitor has some, so that stored values never reach another target. The monitors
+of a project check one host at most 60 times a minute; a monitor above that
+fails with `LimitExceeded`.
+
+## Subscribers
+
+The address of a webhook is `https` on port 443. Slack takes an incoming webhook
+on `hooks.slack.com`, Teams one of its workflows on a host below
+`.environment.api.powerplatform.com`. The links in messages that confirm and
+leave a subscription are on the host `links.<pages domain>`, and keep working
+after the page changes its slug. The service limits how many confirmations go
+out to one address and for one project, and fails above that with
+`LimitExceeded`.
+
 ## Custom domains
 
 A custom domain is a subdomain such as `status.example.com`; a registrable
-domain itself is refused. Set one CNAME record for the host that points to
+domain itself is refused. While the service has custom domains switched off,
+`create_domain` fails with `InvalidState`. Set one CNAME record for the host that points to
 `cname_target`, the address of the page (`<slug>.<pages domain>`). Do not proxy
 the record on your side: a proxied host answers with addresses of the proxy and
 shows no CNAME. After you change the slug of the page, point the record to the
@@ -188,6 +219,14 @@ the domain again, and `problem` names what it found:
 | `lookup_failed` | The record could not be looked up |
 | `certificate` | Cloudflare has not issued a certificate for the host yet |
 | `provider` | Cloudflare could not be reached or refused the host |
+
+## Private pages
+
+A visitor entry names one email address or every address of a domain; domains
+of public email providers are refused. A visitor in audience groups sees the
+components of those groups, and one without a group sees the whole page.
+`delete_audience_group` therefore fails with `InvalidState` while a visitor
+belongs to that group alone.
 
 ## Webhooks
 
@@ -216,8 +255,9 @@ event with typed data.
 | `incident.created`, `incident.updated`, `incident.resolved` | the page, the incident and `unsubscribe_url` |
 | `maintenance.scheduled`, `maintenance.started`, `maintenance.updated`, `maintenance.completed`, `maintenance.cancelled` | the page, the maintenance and `unsubscribe_url` |
 
-A receiver gets types added later with their data as sent, and should accept
-them.
+An incident or maintenance holds its latest 3 updates, newest first, each text
+cut after 2,000 characters; its `url` shows the whole. A receiver gets types
+added later with their data as sent, and should accept them.
 
 ```rust
 use vigrise::status_pages::{WebhookData, verify_webhook};
@@ -247,7 +287,9 @@ if isinstance(event.data, IncidentEventData):
 ## Errors and retries
 
 Service errors carry the HTTP status, the `code` and `message` of the error
-envelope, and its extra fields, such as `quota` on limit refusals. Transport,
+envelope, and its extra fields. `LimitExceeded` names the `quota` when a limit
+of the plan was reached, and has none for a fixed bound of the service, such as
+25 metrics or 50 open incidents of a page. Transport,
 signing and timeout failures are separate error types. Nothing is retried
 automatically; pass `idempotency_key` (`idempotencyKey`) to a call that creates
 something to repeat it safely. A repeat answers the resource as it is, without
