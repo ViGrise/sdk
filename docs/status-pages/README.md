@@ -175,7 +175,7 @@ form.
 A metric has a source: `custom` takes the points you send, `monitor` shows the
 latency of the monitor you name in `monitor_id`. `get_metric_points` averages
 the points per step of 60 to 86400 seconds, and answers the step it used with
-the points. It takes its span as `from` and `to`, in Python as `from_` and `to`.
+the points. A `unit` has at most 20 characters. It takes its span as `from` and `to`, in Python as `from_` and `to`.
 
 ## Monitors
 
@@ -187,7 +187,9 @@ monitor takes the shortest allowed interval from 60 seconds on.
 A change of the scheme, host or port of `url` needs `headers` again when the
 monitor has some, so that stored values never reach another target. The monitors
 of a project check one host at most 60 times a minute; a monitor above that
-fails with `LimitExceeded`.
+fails with `LimitExceeded`. A `url` has at most 2,000 characters, `body_contains`
+500 and `degraded_above_ms` 60,000, and a monitor has at most 20 headers; a
+value outside fails with `InvalidRequest`.
 
 ## Subscribers
 
@@ -203,7 +205,7 @@ out to one address and for one project, and fails above that with
 
 A custom domain is a subdomain such as `status.example.com`; a registrable
 domain itself is refused. While the service has custom domains switched off,
-`create_domain` fails with `InvalidState`. Set one CNAME record for the host that points to
+`create_domain` and `check_domain` fail with `InvalidState`. Set one CNAME record for the host that points to
 `cname_target`, the address of the page (`<slug>.<pages domain>`). Do not proxy
 the record on your side: a proxied host answers with addresses of the proxy and
 shows no CNAME. After you change the slug of the page, point the record to the
@@ -226,7 +228,8 @@ A visitor entry names one email address or every address of a domain; domains
 of public email providers are refused. A visitor in audience groups sees the
 components of those groups, and one without a group sees the whole page.
 `delete_audience_group` therefore fails with `InvalidState` while a visitor
-belongs to that group alone.
+belongs to that group alone. A page has at most 100 audience groups and 10,000
+visitors.
 
 ## Webhooks
 
