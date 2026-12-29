@@ -143,6 +143,11 @@ because a URL drops such a segment.
 A list answers one page: its items in `data` and the cursor of the next page in
 `next_cursor` (`nextCursor`), which is absent on the last page.
 
+In `list_incidents` and `list_maintenances` an incident or maintenance holds its
+latest 3 updates, each text cut after 2,000 characters, and `updates_count`
+(`updatesCount`) says how many it has. `get_incident` and `get_maintenance`
+answer all of them in full.
+
 ```ts
 let cursor: string | undefined;
 do {
