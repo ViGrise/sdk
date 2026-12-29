@@ -13,10 +13,10 @@ service.
 
 ## Endpoint
 
-The service has no default host. Pass the address to the client, or set
-`VIGRISE_ENDPOINT_URL_STATUS_PAGES` (or `VIGRISE_ENDPOINT_URL`). Without one, the
-TypeScript and Python constructors fail, and every call of the Rust client
-returns `StatusPagesError::MissingEndpoint`.
+The service lives on `https://status-pages-api.vigrise.com`. To call another
+address, pass it to the client or set `VIGRISE_ENDPOINT_URL_STATUS_PAGES` (or
+`VIGRISE_ENDPOINT_URL`), in the order of
+[every service](../auth/README.md#endpoints).
 
 ## Pages
 
@@ -31,7 +31,7 @@ use std::sync::Arc;
 use vigrise::auth::Credentials;
 use vigrise::status_pages::{ComponentStatus, StatusPagesClient};
 
-let status_pages = StatusPagesClient::new(Arc::new(Credentials::resolve()?)).with_endpoint(endpoint);
+let status_pages = StatusPagesClient::new(Arc::new(Credentials::resolve()?));
 status_pages.set_component_status(page_id, component_id, Some(ComponentStatus::PartialOutage)).await?;
 // Back to what monitors, maintenance and providers say.
 status_pages.set_component_status(page_id, component_id, None).await?;
@@ -40,7 +40,7 @@ status_pages.set_component_status(page_id, component_id, None).await?;
 ```ts
 import { StatusPagesClient } from "@vigrise/sdk/status-pages";
 
-const statusPages = new StatusPagesClient({ endpoint });
+const statusPages = new StatusPagesClient();
 await statusPages.setComponentStatus(pageId, componentId, "partial_outage");
 await statusPages.setComponentStatus(pageId, componentId, null);
 ```
@@ -48,7 +48,7 @@ await statusPages.setComponentStatus(pageId, componentId, null);
 ```python
 from vigrise.status_pages import ComponentStatus, StatusPagesClient
 
-with StatusPagesClient(endpoint=endpoint) as status_pages:
+with StatusPagesClient() as status_pages:
     status_pages.set_component_status(page_id, component_id, ComponentStatus.PARTIAL_OUTAGE)
     status_pages.set_component_status(page_id, component_id, None)
 ```

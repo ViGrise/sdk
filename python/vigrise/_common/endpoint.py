@@ -12,20 +12,18 @@ def env_key(service: str) -> str:
   return "VIGRISE_ENDPOINT_URL_" + service.upper().replace("-", "_")
 
 
-def configured_endpoint(
-  service: str, explicit: Optional[str] = None, env: Optional[Mapping[str, str]] = None
-) -> Optional[str]:
-  """The endpoint the caller or the environment names. Empty values count as unset and a trailing slash is dropped."""
-  env = os.environ if env is None else env
-  endpoint = explicit or env.get(env_key(service)) or env.get("VIGRISE_ENDPOINT_URL")
-  return endpoint.rstrip("/") if endpoint else None
-
-
 def resolve_endpoint(
   service: str, explicit: Optional[str] = None, env: Optional[Mapping[str, str]] = None
 ) -> str:
-  """The endpoint of `service`: the configured one, or its default host."""
-  return configured_endpoint(service, explicit, env) or f"https://{service}-api.vigrise.com"
+  """The endpoint of `service`. Empty values count as unset and a trailing slash is dropped."""
+  env = os.environ if env is None else env
+  endpoint = (
+    explicit
+    or env.get(env_key(service))
+    or env.get("VIGRISE_ENDPOINT_URL")
+    or f"https://{service}-api.vigrise.com"
+  )
+  return endpoint.rstrip("/")
 
 
 def sts_url(explicit: Optional[str] = None, env: Optional[Mapping[str, str]] = None) -> str:

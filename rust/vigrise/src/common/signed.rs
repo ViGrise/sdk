@@ -64,6 +64,11 @@ impl SignedHttp {
     self
   }
 
+  #[cfg(all(test, feature = "status-pages"))]
+  pub(crate) fn endpoint(&self) -> &str {
+    &self.endpoint
+  }
+
   /// The HTTP client, for requests that carry no signature.
   pub(crate) fn http(&self) -> &reqwest::Client {
     &self.http

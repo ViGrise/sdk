@@ -1,6 +1,6 @@
 import { camelize } from "../../common/case.js";
 import { environmentCredentials } from "../../common/credentials.js";
-import { configuredEndpoint } from "../../common/endpoint.js";
+import { resolveEndpoint } from "../../common/endpoint.js";
 import { SignedHttp } from "../../common/signed.js";
 import type { Page } from "../../common/pagination.js";
 import type { Credentials, CredentialsProvider } from "../../auth/types.js";
@@ -9,7 +9,7 @@ import type * as dto from "./dto.js";
 import type { Channel, ComponentStatus, MetricSource } from "./enums.js";
 
 export interface StatusPagesClientOptions {
-  /** Base URL of the service; `VIGRISE_ENDPOINT_URL_STATUS_PAGES` or `VIGRISE_ENDPOINT_URL` when omitted. There is no default host. */
+  /** Base URL of the service; `VIGRISE_ENDPOINT_URL_STATUS_PAGES`, `VIGRISE_ENDPOINT_URL` or `https://status-pages-api.vigrise.com` when omitted. */
   endpoint?: string;
   /** Fixed credentials or a provider called before each request. Omitted, Node reads VIGRISE_ACCESS_KEY_ID and VIGRISE_SECRET_ACCESS_KEY; other runtimes need them passed. */
   credentials?: Credentials | CredentialsProvider;
@@ -118,11 +118,9 @@ export class StatusPagesClient {
   private readonly http: SignedHttp;
 
   constructor(options: StatusPagesClientOptions = {}) {
-    const endpoint = configuredEndpoint("status-pages", options.endpoint);
-    if (!endpoint) throw new StatusPagesError("no endpoint: pass `endpoint`, or set VIGRISE_ENDPOINT_URL_STATUS_PAGES");
     this.http = new SignedHttp({
       service: "status-pages",
-      endpoint,
+      endpoint: resolveEndpoint("status-pages", options.endpoint),
       credentials: options.credentials,
       defaultCredentials: environmentCredentials,
       failures: {

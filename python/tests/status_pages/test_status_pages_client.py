@@ -362,8 +362,8 @@ async def test_a_time_without_a_zone_is_refused(make_client):
 def test_the_address_comes_from_the_argument_or_the_environment(client_class, monkeypatch):
   monkeypatch.delenv("VIGRISE_ENDPOINT_URL", raising=False)
   monkeypatch.delenv("VIGRISE_ENDPOINT_URL_STATUS_PAGES", raising=False)
-  with pytest.raises(StatusPagesError):
-    client_class(credentials=CREDENTIALS)
+  default = client_class(credentials=CREDENTIALS)
+  assert default._sender.endpoint == "https://status-pages-api.vigrise.com"
   monkeypatch.setenv("VIGRISE_ENDPOINT_URL_STATUS_PAGES", "https://own.test/")
   assert client_class(credentials=CREDENTIALS)._sender.endpoint == "https://own.test"
 

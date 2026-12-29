@@ -21,10 +21,6 @@ pub enum StatusPagesError {
     /// The other fields of the error, such as `quota` on limit refusals.
     details: Map<String, Value>,
   },
-  /// The client has no address of the service: pass one to `with_endpoint` or
-  /// set `VIGRISE_ENDPOINT_URL_STATUS_PAGES`.
-  #[error("no endpoint: call with_endpoint or set VIGRISE_ENDPOINT_URL_STATUS_PAGES")]
-  MissingEndpoint,
   /// An id is empty, `.` or `..`, which would change the route of the request;
   /// nothing was sent.
   #[error("an id is empty, `.` or `..`")]

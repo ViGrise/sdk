@@ -311,15 +311,23 @@ describe("StatusPagesClient", () => {
     expect(server.requests).toEqual([]);
   });
 
-  it("needs an address, from the option or the environment", async () => {
+  it("calls the default host unless the option or the environment names another", async () => {
     vi.stubEnv("VIGRISE_ENDPOINT_URL", "");
     vi.stubEnv("VIGRISE_ENDPOINT_URL_STATUS_PAGES", "");
-    expect(() => new StatusPagesClient({ credentials })).toThrow(StatusPagesError);
-
-    const server = await fakeServer(() => answer("page"));
-    servers.push(server);
-    vi.stubEnv("VIGRISE_ENDPOINT_URL_STATUS_PAGES", server.url);
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+      asked.push(input instanceof Request ? input.url : String(input));
+      return Response.json(vectors.objects.page);
+    });
     await new StatusPagesClient({ credentials }).getPage("pg_1");
-    expect(server.last().target).toBe("/v1/pages/pg_1");
+    vi.stubEnv("VIGRISE_ENDPOINT_URL_STATUS_PAGES", "https://own.test/");
+    await new StatusPagesClient({ credentials }).getPage("pg_1");
+    await new StatusPagesClient({ endpoint: "https://given.test", credentials }).getPage("pg_1");
+    vi.unstubAllGlobals();
+    expect(asked).toEqual([
+      "https://status-pages-api.vigrise.com/v1/pages/pg_1",
+      "https://own.test/v1/pages/pg_1",
+      "https://given.test/v1/pages/pg_1",
+    ]);
   });
 });

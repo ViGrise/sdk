@@ -20,7 +20,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::auth::CredentialsProvider;
-use crate::common::endpoint::configured_endpoint;
+use crate::common::endpoint::resolve_endpoint;
 use crate::common::pagination::Page;
 use crate::common::signed::{Payload, SignedHttp};
 use crate::status_pages::dto::ListOptions;
@@ -91,24 +91,22 @@ struct Listing<T> {
 #[derive(Clone)]
 pub struct StatusPagesClient {
   signed: SignedHttp,
-  has_endpoint: bool,
 }
 
 impl StatusPagesClient {
   /// A client of the endpoint that `VIGRISE_ENDPOINT_URL_STATUS_PAGES` or
-  /// `VIGRISE_ENDPOINT_URL` names. The service has no default host: without a
-  /// variable, call [`with_endpoint`](Self::with_endpoint).
+  /// `VIGRISE_ENDPOINT_URL` names, `https://status-pages-api.vigrise.com` by
+  /// default.
   pub fn new(credentials: Arc<dyn CredentialsProvider>) -> Self {
-    let endpoint = configured_endpoint("status-pages", None);
+    let endpoint = resolve_endpoint("status-pages", None);
     Self {
-      has_endpoint: endpoint.is_some(),
-      signed: SignedHttp::new("status-pages", endpoint.unwrap_or_default(), credentials),
+      signed: SignedHttp::new("status-pages", endpoint, credentials),
     }
   }
 
-  /// Points the client at an endpoint, for example `http://localhost:8080`.
+  /// Points the client at another endpoint, for example
+  /// `http://localhost:8080`.
   pub fn with_endpoint(mut self, endpoint: impl AsRef<str>) -> Self {
-    self.has_endpoint = !endpoint.as_ref().is_empty();
     self.signed = self.signed.with_endpoint(endpoint);
     self
   }
@@ -129,9 +127,6 @@ impl StatusPagesClient {
       .any(|segment| matches!(segment, "" | "." | ".."))
     {
       return Err(StatusPagesError::InvalidId);
-    }
-    if !self.has_endpoint {
-      return Err(StatusPagesError::MissingEndpoint);
     }
     let mut headers = HeaderMap::new();
     for (name, value) in [
@@ -230,5 +225,25 @@ impl StatusPagesClient {
       data: listing.items,
       next_cursor: listing.next_cursor,
     })
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use crate::auth::Credentials;
+
+  #[test]
+  fn a_client_without_a_named_address_calls_the_default_host() {
+    if std::env::var_os("VIGRISE_ENDPOINT_URL").is_some()
+      || std::env::var_os("VIGRISE_ENDPOINT_URL_STATUS_PAGES").is_some()
+    {
+      return;
+    }
+    let client = StatusPagesClient::new(Arc::new(Credentials::new("VGAKTEST", "secret")));
+    assert_eq!(
+      client.signed.endpoint(),
+      "https://status-pages-api.vigrise.com"
+    );
   }
 }

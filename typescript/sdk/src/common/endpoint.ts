@@ -12,21 +12,14 @@ export function envKey(service: string): string {
 }
 
 /**
- * The endpoint the caller or the environment names: the explicit endpoint, then
- * `VIGRISE_ENDPOINT_URL_<SERVICE>`, then `VIGRISE_ENDPOINT_URL`. Empty values
- * count as unset and a trailing slash is dropped.
- */
-export function configuredEndpoint(service: string, explicit?: string, env: Env = processEnv()): string | undefined {
-  const endpoint = explicit || env[envKey(service)] || env.VIGRISE_ENDPOINT_URL;
-  return endpoint ? endpoint.replace(/\/+$/, "") : undefined;
-}
-
-/**
- * Where a ViGrise service lives: the configured endpoint, or
- * `https://<service>-api.vigrise.com`.
+ * Where a ViGrise service lives: the explicit endpoint, then
+ * `VIGRISE_ENDPOINT_URL_<SERVICE>`, then `VIGRISE_ENDPOINT_URL`, then
+ * `https://<service>-api.vigrise.com`. Empty values count as unset and a
+ * trailing slash is dropped.
  */
 export function resolveEndpoint(service: string, explicit?: string, env: Env = processEnv()): string {
-  return configuredEndpoint(service, explicit, env) ?? `https://${service}-api.vigrise.com`;
+  const endpoint = explicit || env[envKey(service)] || env.VIGRISE_ENDPOINT_URL || `https://${service}-api.vigrise.com`;
+  return endpoint.replace(/\/+$/, "");
 }
 
 /** The URL of the role session call. The STS endpoint is accepted with or without the `/v1/assume-role` path. */

@@ -754,22 +754,6 @@ async fn refusals_carry_the_code_and_the_quota() {
   }
 }
 
-#[tokio::test]
-async fn without_an_address_no_request_is_made() {
-  // No test of this binary sets the endpoint variables.
-  if std::env::var_os("VIGRISE_ENDPOINT_URL").is_some()
-    || std::env::var_os("VIGRISE_ENDPOINT_URL_STATUS_PAGES").is_some()
-  {
-    return;
-  }
-  let client = StatusPagesClient::new(Arc::new(Credentials::new("VGAKTEST", "secret")));
-  let error = client.get_page("pg_1").await.unwrap_err();
-  assert!(
-    matches!(error, StatusPagesError::MissingEndpoint),
-    "{error:?}"
-  );
-}
-
 #[test]
 fn monitor_headers_are_not_shown_in_debug_output() {
   let options = CreateMonitorOptions {

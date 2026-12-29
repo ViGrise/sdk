@@ -29,30 +29,11 @@ pub fn resolve_endpoint_with(
   explicit: Option<&str>,
   lookup: impl Fn(&str) -> Option<String>,
 ) -> String {
-  configured_endpoint_with(service, explicit, lookup)
-    .unwrap_or_else(|| trimmed(format!("https://{service}-api.vigrise.com")))
-}
-
-/// The endpoint the caller or the environment names, for a service that has no
-/// default host.
-#[cfg(feature = "status-pages")]
-pub(crate) fn configured_endpoint(service: &str, explicit: Option<&str>) -> Option<String> {
-  configured_endpoint_with(service, explicit, |name| std::env::var(name).ok())
-}
-
-fn configured_endpoint_with(
-  service: &str,
-  explicit: Option<&str>,
-  lookup: impl Fn(&str) -> Option<String>,
-) -> Option<String> {
   let present = |value: Option<String>| value.filter(|value| !value.is_empty());
-  present(explicit.map(str::to_string))
+  let endpoint = present(explicit.map(str::to_string))
     .or_else(|| present(lookup(&env_key(service))))
     .or_else(|| present(lookup(ENV_ENDPOINT_URL)))
-    .map(trimmed)
-}
-
-fn trimmed(endpoint: String) -> String {
+    .unwrap_or_else(|| format!("https://{service}-api.vigrise.com"));
   endpoint.trim_end_matches('/').to_string()
 }
 
@@ -88,28 +69,4 @@ pub fn sts_base_url_with(
     .strip_suffix(ASSUME_ROLE_PATH)
     .unwrap_or(&endpoint)
     .to_string()
-}
-
-#[cfg(all(test, feature = "status-pages"))]
-mod tests {
-  use super::*;
-
-  #[test]
-  fn a_service_without_a_default_host_takes_the_named_address_or_none() {
-    let env = |name: &str| match name {
-      "VIGRISE_ENDPOINT_URL_STATUS_PAGES" => Some("http://own.env/".to_string()),
-      "VIGRISE_ENDPOINT_URL" => Some("http://all.env".to_string()),
-      _ => None,
-    };
-    let resolve = |explicit| configured_endpoint_with("status-pages", explicit, env);
-    assert_eq!(
-      resolve(Some("http://explicit/")).unwrap(),
-      "http://explicit"
-    );
-    assert_eq!(resolve(None).unwrap(), "http://own.env");
-    assert_eq!(
-      configured_endpoint_with("status-pages", None, |_| None),
-      None
-    );
-  }
 }

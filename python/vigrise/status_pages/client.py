@@ -2,7 +2,7 @@ import httpx
 from datetime import datetime
 from typing import Dict, List, Optional, Sequence, TypeVar, Union
 
-from .._common.endpoint import configured_endpoint
+from .._common.endpoint import resolve_endpoint
 from .._common.pagination import Page
 from .._common.senders import AsyncSender, Failures, SyncSender
 from ..auth.credentials import CredentialsSource
@@ -55,17 +55,11 @@ T = TypeVar("T")
 _FAILURES = Failures(StatusPagesSigningError, StatusPagesTransportError, error_from_response)
 
 
-def _endpoint(explicit: Optional[str]) -> str:
-  endpoint = configured_endpoint("status-pages", explicit)
-  if endpoint is None:
-    raise StatusPagesError("no endpoint: pass `endpoint`, or set VIGRISE_ENDPOINT_URL_STATUS_PAGES")
-  return endpoint
-
-
 class StatusPagesClient:
   """A client for ViGrise Status Pages. Every call is VGR4-signed for the `status-pages` service.
 
-  The service has no default host: pass `endpoint` or set `VIGRISE_ENDPOINT_URL_STATUS_PAGES`."""
+  `endpoint` falls back to `VIGRISE_ENDPOINT_URL_STATUS_PAGES`, `VIGRISE_ENDPOINT_URL` and then
+  `https://status-pages-api.vigrise.com`."""
 
   def __init__(
     self,
@@ -76,7 +70,12 @@ class StatusPagesClient:
     transport: Optional[httpx.BaseTransport] = None,
   ):
     self._sender = SyncSender(
-      "status-pages", _endpoint(endpoint), credentials, timeout, _FAILURES, transport
+      "status-pages",
+      resolve_endpoint("status-pages", endpoint),
+      credentials,
+      timeout,
+      _FAILURES,
+      transport,
     )
 
   def close(self) -> None:
@@ -833,7 +832,12 @@ class AsyncStatusPagesClient:
     transport: Optional[httpx.AsyncBaseTransport] = None,
   ):
     self._sender = AsyncSender(
-      "status-pages", _endpoint(endpoint), credentials, timeout, _FAILURES, transport
+      "status-pages",
+      resolve_endpoint("status-pages", endpoint),
+      credentials,
+      timeout,
+      _FAILURES,
+      transport,
     )
 
   async def aclose(self) -> None:

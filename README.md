@@ -47,8 +47,7 @@ Details: [docs/auth](docs/auth/README.md#credentials).
 A service lives on `https://<service>-api.vigrise.com`. A client resolves its
 endpoint from its `endpoint` argument, then `VIGRISE_ENDPOINT_URL_<SERVICE>`
 (for example `VIGRISE_ENDPOINT_URL_SPEECH`), then `VIGRISE_ENDPOINT_URL` for
-every service, then that default. Status Pages has no default: give its client
-an address.
+every service, then that default.
 
 ## Contributing
 
