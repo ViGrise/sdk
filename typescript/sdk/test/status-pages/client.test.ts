@@ -240,6 +240,9 @@ describe("StatusPagesClient", () => {
     expect([domain.problem, domain.cnameTarget]).toEqual(["proxied", "acme.pages.test"]);
     expect(domain.currentTarget).toBe("old.pages.test");
     expect(domain).not.toHaveProperty("txtName");
+    reply = answer("monitor");
+    const monitor = await client.getMonitor("pg_1", "mon_1");
+    expect([monitor.intervalSeconds, monitor.effectiveIntervalSeconds]).toEqual([60, 300]);
     reply = answer("points");
     expect(await client.getMetricPoints("pg_1", "met_1")).toEqual({ stepSeconds: 300, points: [{ at, value: 1.5 }] });
     reply = answer("usage");

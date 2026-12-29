@@ -263,7 +263,10 @@ export interface Monitor extends Resource {
   bodyContains?: string;
   /** Names of the request headers; the values are never returned. */
   headerNames: string[];
+  /** The chosen time between checks. */
   intervalSeconds: number;
+  /** The time between checks as they run; longer than the chosen one while the plan allows no shorter. */
+  effectiveIntervalSeconds: number;
   timeoutMs: number;
   degradedAboveMs?: number;
   enabled: boolean;
@@ -302,7 +305,7 @@ export interface UpdateMonitorOptions {
   expectedStatus?: string[];
   /** `null` removes it. */
   bodyContains?: string | null;
-  /** Replaces all headers; `{}` removes them. */
+  /** Replaces all headers; `{}` removes them. Needed again when the scheme, host or port of `url` changes. */
   headers?: Record<string, string>;
   intervalSeconds?: number;
   timeoutMs?: number;
