@@ -305,7 +305,11 @@ if isinstance(event.data, IncidentEventData):
 Service errors carry the HTTP status, the `code` and `message` of the error
 envelope, and its extra fields. `LimitExceeded` names the `quota` when a limit
 of the plan was reached, and has none for a fixed bound of the service, such as
-50 component groups, 25 metrics or 50 open incidents of a page. Transport,
+50 component groups, 25 metrics or 50 open incidents of a page. `Busy` (503)
+means that other changes of the project did not end in time; nothing was
+changed, so the same call can be sent again after a few seconds.
+`ProjectSuspended` (403) answers every change of a project that ViGrise
+suspended; reading still works. Transport,
 signing and timeout failures are separate error types. Nothing is retried
 automatically; pass `idempotency_key` (`idempotencyKey`) to a call that creates
 something to repeat it safely. A repeat answers the resource as it is, without a
