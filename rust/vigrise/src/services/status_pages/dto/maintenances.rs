@@ -31,8 +31,11 @@ pub struct Maintenance {
   pub ends_at: DateTime<Utc>,
   /// The components it affects.
   pub component_ids: Vec<String>,
-  /// Its messages.
+  /// Its messages, newest first. A list holds the latest 3, each text cut after
+  /// 2,000 characters; the object read by itself holds all in full.
   pub updates: Vec<MaintenanceUpdate>,
+  /// How many messages it has.
+  pub updates_count: u32,
   /// When it was created.
   pub created_at: DateTime<Utc>,
   /// When it last changed.

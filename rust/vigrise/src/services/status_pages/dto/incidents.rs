@@ -52,8 +52,11 @@ pub struct Incident {
   pub resolved_at: Option<DateTime<Utc>>,
   /// The components it affects.
   pub components: Vec<AffectedComponent>,
-  /// Its messages, newest first.
+  /// Its messages, newest first. A list holds the latest 3, each text cut after
+  /// 2,000 characters; the object read by itself holds all in full.
   pub updates: Vec<IncidentUpdate>,
+  /// How many messages it has.
+  pub updates_count: u32,
   /// When it was created.
   pub created_at: DateTime<Utc>,
   /// When it last changed.

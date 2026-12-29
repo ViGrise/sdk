@@ -58,6 +58,7 @@
           "status": "partial_outage"
         }
       ],
+      "updates_count": 5,
       "updates": [
         {
           "id": "upd_1",
@@ -81,6 +82,7 @@
       "component_ids": [
         "cmp_1"
       ],
+      "updates_count": 5,
       "updates": [
         {
           "id": "upd_2",

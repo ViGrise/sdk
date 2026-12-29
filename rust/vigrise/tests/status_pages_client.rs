@@ -644,6 +644,11 @@ async fn answers_become_typed_objects() {
     ComponentStatus::PartialOutage
   );
   assert_eq!(incident.updates[0].author, UpdateAuthor::Person);
+  assert_eq!(incident.updates_count, 5);
+
+  fake.answer(200, answer(&vectors, "maintenance").1);
+  let maintenance = client.get_maintenance("pg_1", "mnt_1").await.unwrap();
+  assert_eq!(maintenance.updates_count, 5);
 
   fake.answer(200, answer(&vectors, "usage").1);
   let usage = client.get_usage("pg_1").await.unwrap();
