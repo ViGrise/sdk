@@ -152,8 +152,11 @@ class Incident(_Resource):
   started_at: datetime
   resolved_at: Optional[datetime]
   components: List[AffectedComponent]
-  # Newest first.
+  # Newest first. A list holds the latest 3, each text cut after 2,000 characters; the incident
+  # read by itself holds all in full.
   updates: List[IncidentUpdate]
+  # How many updates it has.
+  updates_count: int
 
 
 @dataclass(frozen=True)
@@ -178,7 +181,11 @@ class Maintenance(_Resource):
   starts_at: datetime
   ends_at: datetime
   component_ids: List[str]
+  # Newest first. A list holds the latest 3, each text cut after 2,000 characters; the
+  # maintenance read by itself holds all in full.
   updates: List[MaintenanceUpdate]
+  # How many updates it has.
+  updates_count: int
 
 
 @dataclass(frozen=True)

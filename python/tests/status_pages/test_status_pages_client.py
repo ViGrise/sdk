@@ -290,6 +290,10 @@ async def test_answers_become_typed_objects(make_client):
   assert incident.components == [AffectedComponent("cmp_1", ComponentStatus.PARTIAL_OUTAGE)]
   assert (incident.resolved_at, incident.updates[0].created_at) == (None, AT)
 
+  assert incident.updates_count == 5
+  replies.append(answer("maintenance"))
+  assert (await call(client, "get_maintenance", P, "mnt_1")).updates_count == 5
+
   replies.append(answer("usage"))
   usage = await call(client, "get_usage", P)
   assert (usage.components.limit, usage.monitors.limit) == (10, None)
