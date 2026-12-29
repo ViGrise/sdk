@@ -49,7 +49,8 @@ impl StatusPagesClient {
       .await
   }
 
-  /// Changes a monitor.
+  /// Changes a monitor. New headers are needed when the scheme, host or port of
+  /// its url changes and it has some.
   pub async fn update_monitor(
     &self,
     page_id: &str,

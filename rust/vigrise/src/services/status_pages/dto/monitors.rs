@@ -24,8 +24,11 @@ pub struct Monitor {
   pub body_contains: Option<String>,
   /// Names of the request headers; the values are never returned.
   pub header_names: Vec<String>,
-  /// Time between checks.
+  /// The chosen time between checks.
   pub interval_seconds: u32,
+  /// The time between checks as they run; longer than the chosen one while the
+  /// plan allows no shorter.
+  pub effective_interval_seconds: u32,
   /// Longest wait for an answer.
   pub timeout_ms: u32,
   /// Latency above which the component is degraded.

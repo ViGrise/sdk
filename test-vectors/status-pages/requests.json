@@ -120,6 +120,7 @@
         "authorization"
       ],
       "interval_seconds": 60,
+      "effective_interval_seconds": 300,
       "timeout_ms": 5000,
       "degraded_above_ms": null,
       "enabled": true,

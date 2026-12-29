@@ -652,6 +652,13 @@ async fn answers_become_typed_objects() {
     (None, Some(10))
   );
 
+  fake.answer(200, answer(&vectors, "monitor").1);
+  let monitor = client.get_monitor("pg_1", "mon_1").await.unwrap();
+  assert_eq!(
+    (monitor.interval_seconds, monitor.effective_interval_seconds),
+    (60, 300)
+  );
+
   fake.answer(200, answer(&vectors, "points").1);
   let series = client
     .get_metric_points("pg_1", "met_1", &MetricPointsOptions::default())
