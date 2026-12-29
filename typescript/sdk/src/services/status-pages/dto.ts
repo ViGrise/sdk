@@ -159,8 +159,10 @@ export interface Incident extends Resource {
   startedAt: Date;
   resolvedAt?: Date;
   components: AffectedComponent[];
-  /** Newest first. */
+  /** Newest first. A list holds the latest 3, each text cut after 2,000 characters; the incident read by itself holds all in full. */
   updates: IncidentUpdate[];
+  /** How many updates it has. */
+  updatesCount: number;
 }
 
 export interface NewIncident {
@@ -225,7 +227,10 @@ export interface Maintenance extends Resource {
   startsAt: Date;
   endsAt: Date;
   componentIds: string[];
+  /** Newest first. A list holds the latest 3, each text cut after 2,000 characters; the maintenance read by itself holds all in full. */
   updates: MaintenanceUpdate[];
+  /** How many updates it has. */
+  updatesCount: number;
 }
 
 export interface NewMaintenance {
