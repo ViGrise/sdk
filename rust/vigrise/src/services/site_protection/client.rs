@@ -125,9 +125,16 @@ impl SiteProtectionClient {
     .await
   }
 
+  /// A delete is done on `204` alone: another answer, such as a sign-in page
+  /// behind a redirect, leaves the resource as it may be.
   async fn delete(&self, target: &str) -> Result<(), SiteProtectionError> {
-    self.send(Method::DELETE, target, None::<&()>, None).await?;
-    Ok(())
+    let response = self.send(Method::DELETE, target, None::<&()>, None).await?;
+    match response.status().as_u16() {
+      204 => Ok(()),
+      status => Err(SiteProtectionError::Transport(format!(
+        "the answer to a delete has status {status}"
+      ))),
+    }
   }
 
   async fn list<T: DeserializeOwned>(
@@ -204,9 +211,15 @@ impl SiteProtectionClient {
     options: &RotateSecretOptions,
   ) -> Result<SiteWithSecret, SiteProtectionError> {
     let path = site_path(site_id, "/secrets");
-    self
+    let rotated: SiteWithSecret = self
       .call_json(Method::POST, &path, &json!(options), None)
-      .await
+      .await?;
+    if rotated.secret.is_none() {
+      return Err(SiteProtectionError::Transport(
+        "the answer holds no secret".into(),
+      ));
+    }
+    Ok(rotated)
   }
 
   /// Ends a secret at once. The last valid one stays.

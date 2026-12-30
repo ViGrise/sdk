@@ -74,6 +74,7 @@ pub struct SiteWithSecret {
   /// The site.
   pub site: Site,
   /// The new secret. `None` when a create is repeated with its idempotency key.
+  #[serde(deserialize_with = "Option::deserialize")]
   pub secret: Option<String>,
 }
 

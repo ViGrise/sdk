@@ -40,9 +40,17 @@ async fn handle(State(shared): State<Shared>, request: Request) -> Response {
     headers: parts.headers,
     body: body.to_vec(),
   });
-  let (status, body) = shared.answer.lock().unwrap().clone();
-  Response::builder()
-    .status(status)
+  // A redirect of the fake leads to a sign-in page that answers 200.
+  let (status, body) = if parts.uri.path() == "/login" {
+    (200, "<html>Sign in</html>".to_string())
+  } else {
+    shared.answer.lock().unwrap().clone()
+  };
+  let mut response = Response::builder().status(status);
+  if (300..400).contains(&status) {
+    response = response.header("location", "/login");
+  }
+  response
     .header("content-type", "application/json")
     .body(Body::from(body))
     .unwrap()
@@ -309,4 +317,50 @@ async fn an_id_that_would_change_the_route_sends_nothing() {
     assert!(matches!(error, SiteProtectionError::InvalidId), "{id}");
   }
   assert!(shared.seen.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_delete_is_done_on_204_alone() {
+  let (client, shared) = fake().await;
+  for (status, body) in [
+    (200, "<html>Sign in</html>"),
+    (200, "{}"),
+    (202, ""),
+    (303, ""),
+  ] {
+    *shared.answer.lock().unwrap() = (status, body.into());
+    for outcome in [
+      client.delete_site("site_1").await,
+      client.end_secret("site_1", "sec_1").await,
+    ] {
+      assert!(
+        matches!(outcome, Err(SiteProtectionError::Transport(_))),
+        "{status} {body}: {outcome:?}"
+      );
+    }
+  }
+}
+
+#[tokio::test]
+async fn a_new_secret_is_part_of_the_answer_that_creates_or_rotates() {
+  let (client, shared) = fake().await;
+  let site = vectors()["objects"]["site"].clone();
+  let create = CreateSiteOptions::default();
+  let rotate = RotateSecretOptions::default();
+
+  *shared.answer.lock().unwrap() = (201, json!({"site": site}).to_string());
+  let created = client.create_site("Shop", &hosts(), &create).await;
+  assert!(
+    matches!(created, Err(SiteProtectionError::Transport(_))),
+    "{created:?}"
+  );
+
+  for body in [json!({"site": site}), json!({"site": site, "secret": null})] {
+    *shared.answer.lock().unwrap() = (201, body.to_string());
+    let rotated = client.rotate_secret("site_1", &rotate).await;
+    assert!(
+      matches!(rotated, Err(SiteProtectionError::Transport(_))),
+      "{rotated:?}"
+    );
+  }
 }
