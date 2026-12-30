@@ -169,3 +169,38 @@ async def test_an_id_that_would_change_the_route_sends_nothing(make_client):
     with pytest.raises(SiteProtectionError):
       await call(client, "delete_site", bad)
   assert seen == []
+
+
+@pytest.mark.parametrize(
+  "status, body", [(200, "<html>Sign in</html>"), (200, "{}"), (202, ""), (303, "")]
+)
+async def test_a_delete_is_done_on_204_alone(make_client, status, body):
+  headers = {"location": "/login"} if status == 303 else {}
+  client, _ = make_client(lambda request: httpx.Response(status, text=body, headers=headers))
+  for method, args in [("delete_site", ("site_1",)), ("end_secret", ("site_1", "sec_1"))]:
+    with pytest.raises(SiteProtectionTransportError):
+      await call(client, method, *args)
+
+
+async def test_a_new_secret_is_part_of_the_answer_that_creates_or_rotates(make_client):
+  site = OBJECTS["site"]
+  replies = [{"site": site}]
+  client, _ = make_client(lambda request: httpx.Response(201, json=replies[-1]))
+  with pytest.raises(SiteProtectionTransportError):
+    await call(client, "create_site", "Shop", HOSTS)
+  for body in [{"site": site}, {"site": site, "secret": None}]:
+    replies.append(body)
+    with pytest.raises(SiteProtectionTransportError):
+      await call(client, "rotate_secret", "site_1")
+
+
+@pytest.mark.parametrize(
+  "body", [{"items": "x"}, {"items": [None]}, {"days": "x"}, {"days": [None]}]
+)
+async def test_a_wrong_type_is_an_unreadable_answer(make_client, body):
+  client, _ = make_client(
+    lambda request: httpx.Response(200, json={"from": "2026-12-01", "to": "2026-12-30", **body})
+  )
+  method = "audit_events" if "items" in body else "statistics"
+  with pytest.raises(SiteProtectionTransportError):
+    await call(client, method, "site_1")

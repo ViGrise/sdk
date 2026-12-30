@@ -36,8 +36,10 @@ class SiteProtectionSigningError(SiteProtectionError):
   """The request could not be signed."""
 
 
-def error_from_response(status: int, body: bytes) -> SiteProtectionServiceError:
+def error_from_response(status: int, body: bytes) -> SiteProtectionError:
   """The error an error response carries: `{"error": {"code", "message", ...}}`, or the status when the body is not that envelope."""
+  if status < 400:  # A redirect, which the client does not follow.
+    return SiteProtectionTransportError(f"the answer has status {status}")
   envelope = parse_error_envelope(body)
   if envelope is not None:
     return SiteProtectionServiceError(
