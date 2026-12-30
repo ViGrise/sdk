@@ -12,6 +12,12 @@ import pytest
 from vigrise.accounts import AsyncOAuth2Client, IdTokenVerifier, Jwks, OAuth2Client
 from vigrise.auth import Credentials
 from vigrise.auth.sts import assume_role
+from vigrise.site_protection import (
+  AsyncSiteProtectionClient,
+  SiteProtectionClient,
+  averify_captcha,
+  verify_captcha,
+)
 from vigrise.speech import AsyncSpeechClient, SpeechClient
 from vigrise.status_pages import AsyncStatusPagesClient, StatusPagesClient
 from vigrise.storage import AsyncStorageClient, StorageClient
@@ -66,6 +72,8 @@ def exchange(client_class, url):
 
 
 SYNC = {
+  "site protection": lambda url: SiteProtectionClient(url, CREDENTIALS).usage(),
+  "captcha": lambda url: verify_captcha("sps_x", "token", endpoint=url),
   "speech": lambda url: SpeechClient(url, CREDENTIALS).list_voices(),
   "storage": lambda url: StorageClient(url, CREDENTIALS).list_buckets(),
   "status pages": lambda url: StatusPagesClient(url, CREDENTIALS).get_page("pg_1"),
@@ -75,6 +83,8 @@ SYNC = {
 }
 
 ASYNC = {
+  "site protection": lambda url: AsyncSiteProtectionClient(url, CREDENTIALS).usage(),
+  "captcha": lambda url: averify_captcha("sps_x", "token", endpoint=url),
   "speech": lambda url: AsyncSpeechClient(url, CREDENTIALS).list_voices(),
   "storage": lambda url: AsyncStorageClient(url, CREDENTIALS).list_buckets(),
   "status pages": lambda url: AsyncStatusPagesClient(url, CREDENTIALS).get_page("pg_1"),
@@ -89,7 +99,10 @@ def test_a_client_names_the_sdk_and_quotes_an_answer_that_is_not_ours(proxy, nam
   with pytest.raises(Exception) as raised:
     SYNC[name](url)
   assert agents == [AGENT]
-  quoted(str(raised.value))
+  if name == "captcha":
+    assert "403" in str(raised.value) and PAGE[:20] not in str(raised.value)
+  else:
+    quoted(str(raised.value))
 
 
 @pytest.mark.parametrize("name", ASYNC)
@@ -98,7 +111,10 @@ async def test_an_async_client_does_the_same(proxy, name):
   with pytest.raises(Exception) as raised:
     await ASYNC[name](url)
   assert agents == [AGENT]
-  quoted(str(raised.value))
+  if name == "captcha":
+    assert "403" in str(raised.value) and PAGE[:20] not in str(raised.value)
+  else:
+    quoted(str(raised.value))
 
 
 @pytest.fixture

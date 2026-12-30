@@ -1,7 +1,8 @@
 """Request building shared by the service clients: the sync and async clients differ only in sending."""
 
+import json
 from dataclasses import dataclass, field
-from typing import AsyncIterable, Dict, Iterable, List, Optional, Tuple, Union
+from typing import Any, AsyncIterable, Dict, Iterable, List, Optional, Tuple, Union
 from urllib.parse import quote
 
 from ..auth import UNSIGNED_PAYLOAD, sign_request
@@ -19,6 +20,20 @@ class Request:
   content: bytes = b""
   # A body that streams; it is signed as UNSIGNED_PAYLOAD and needs a content-length header.
   stream: Optional[Union[Iterable[bytes], AsyncIterable[bytes]]] = None
+
+
+def json_request(
+  method: str, path: str, body: Any = None, idempotency_key: Optional[str] = None, query=()
+) -> Request:
+  """A request whose body, if it has one, is JSON."""
+  headers = {}
+  content = b""
+  if body is not None:
+    headers["content-type"] = "application/json"
+    content = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode()
+  if idempotency_key is not None:
+    headers["idempotency-key"] = idempotency_key
+  return Request(method, path, query=list(query), headers=headers, content=content)
 
 
 def segment(value: str) -> str:

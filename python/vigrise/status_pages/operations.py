@@ -1,13 +1,15 @@
 """What each operation sends and how it reads the answer. The sync and async clients share these."""
 
-import json
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, Generic, List, Optional, Sequence, TypeVar, Union
 
 import httpx
 
-from .._common.http import Request, query_pairs, segment
+from .._common.http import Request, json_request, query_pairs, segment
+from .._common.optional import UNSET, Unset
+from .._common.optional import given as _given
+from .._common.optional import present as _set
 from .._common.pagination import Page
 from .dto import (
   AffectedComponent,
@@ -49,17 +51,6 @@ from .errors import StatusPagesError, StatusPagesTransportError
 T = TypeVar("T")
 
 
-class Unset:
-  """The type of `UNSET`."""
-
-  def __repr__(self) -> str:
-    return "UNSET"
-
-
-# Leaves a field as it is where `None` would clear it.
-UNSET = Unset()
-
-
 @dataclass(frozen=True)
 class Op(Generic[T]):
   request: Request
@@ -88,16 +79,6 @@ def _time(value: Optional[datetime]) -> Optional[str]:
   return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def _given(**values: Any) -> Dict[str, Any]:
-  """The fields the caller set: `None` and `UNSET` are left out."""
-  return {name: value for name, value in values.items() if value is not None and value is not UNSET}
-
-
-def _set(**values: Any) -> Dict[str, Any]:
-  """The fields that may be cleared: `None` is sent, `UNSET` is left out."""
-  return {name: value for name, value in values.items() if value is not UNSET}
-
-
 def _text(value: Any) -> Optional[str]:
   return None if value is None else str(value)
 
@@ -111,25 +92,12 @@ def _page(page_id: str, *rest: str) -> str:
   return "/".join(["/v1/pages", *map(segment, parts)])
 
 
-def _request(
-  method: str, path: str, body: Any = None, idempotency_key: Optional[str] = None, query=()
-) -> Request:
-  headers = {}
-  content = b""
-  if body is not None:
-    headers["content-type"] = "application/json"
-    content = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode()
-  if idempotency_key is not None:
-    headers["idempotency-key"] = idempotency_key
-  return Request(method, path, query=list(query), headers=headers, content=content)
-
-
 def _one(kind, method: str, path: str, body: Any = None, key: Optional[str] = None) -> Op:
-  return Op(_request(method, path, body, key), lambda r: kind.from_dict(_json(r)))
+  return Op(json_request(method, path, body, key), lambda r: kind.from_dict(_json(r)))
 
 
 def _nothing(method: str, path: str, body: Any = None) -> Op:
-  return Op(_request(method, path, body), lambda r: None)
+  return Op(json_request(method, path, body), lambda r: None)
 
 
 def _list(kind, path: str, cursor: Optional[str], limit: Optional[int], **filters: Any) -> Op:
@@ -139,7 +107,7 @@ def _list(kind, path: str, cursor: Optional[str], limit: Optional[int], **filter
     data = _json(response)
     return Page([kind.from_dict(item) for item in data["items"]], data.get("next_cursor"))
 
-  return Op(_request("GET", path, query=query), parse)
+  return Op(json_request("GET", path, query=query), parse)
 
 
 def list_pages(
@@ -724,7 +692,7 @@ def get_metric_points(
 ) -> Op[MetricSeries]:
   """The points of a metric from `from_` to `to`, averaged per step."""
   query = query_pairs(**{"from": _time(from_), "to": _time(to), "step": step_seconds})
-  request = _request("GET", _page(page_id, "metrics", metric_id, "points"), query=query)
+  request = json_request("GET", _page(page_id, "metrics", metric_id, "points"), query=query)
   return Op(request, lambda r: MetricSeries.from_dict(_json(r)))
 
 
@@ -866,7 +834,7 @@ def delete_visitor(page_id: str, visitor_id: str) -> Op[None]:
 def list_providers() -> Op[List[Provider]]:
   """The providers a component can follow."""
   return Op(
-    _request("GET", "/v1/providers"),
+    json_request("GET", "/v1/providers"),
     lambda r: [Provider.from_dict(item) for item in _json(r)["items"]],
   )
 

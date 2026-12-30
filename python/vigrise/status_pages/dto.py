@@ -2,9 +2,9 @@
 
 from dataclasses import dataclass, field, fields
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Union, get_args, get_origin, get_type_hints
+from typing import Any, Dict, List, Optional, Union
 
-from ..auth.sts import parse_timestamp
+from .._common.objects import Object as _Object
 from .enums import (
   CheckError,
   Channel,
@@ -24,39 +24,6 @@ from .enums import (
   UpdateAuthor,
   Visibility,
 )
-
-
-def _decode(kind: Any, value: Any) -> Any:
-  """`value` of a parsed answer as the type `kind`."""
-  if get_origin(kind) is Union:
-    if value is None:
-      return None
-    kind = next(option for option in get_args(kind) if option is not type(None))
-  if get_origin(kind) is list:
-    return [_decode(get_args(kind)[0], item) for item in value]
-  if kind is datetime:
-    return parse_timestamp(value)
-  if isinstance(kind, type):
-    if issubclass(kind, _Object):
-      return kind.from_dict(value)
-    if issubclass(kind, str) and kind is not str:
-      return kind(value)
-  return value
-
-
-class _Object:
-  @classmethod
-  def from_dict(cls, data: Dict[str, Any]):
-    """The object of a parsed answer; fields added later are left out. A required field that is
-    missing or null raises `KeyError`."""
-    kinds = get_type_hints(cls)
-    values = {}
-    for f in fields(cls):
-      kind, value = kinds[f.name], data.get(f.name)
-      if value is None and kind is not Any and type(None) not in get_args(kind):
-        raise KeyError(f"{cls.__name__}.{f.name} is missing")
-      values[f.name] = _decode(kind, value)
-    return cls(**values)
 
 
 @dataclass(frozen=True)
