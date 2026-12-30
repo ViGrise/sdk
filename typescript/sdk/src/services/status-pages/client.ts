@@ -1,6 +1,7 @@
 import { camelize } from "../../common/case.js";
 import { environmentCredentials } from "../../common/credentials.js";
 import { resolveEndpoint } from "../../common/endpoint.js";
+import { changesRoute, defined, segment, target, type Query } from "../../common/rest.js";
 import { SignedHttp } from "../../common/signed.js";
 import type { Page } from "../../common/pagination.js";
 import type { Credentials, CredentialsProvider } from "../../auth/types.js";
@@ -15,8 +16,6 @@ export interface StatusPagesClientOptions {
   credentials?: Credentials | CredentialsProvider;
 }
 
-type Query = Record<string, string | number | undefined>;
-
 interface Call {
   method?: string;
   path: string;
@@ -27,22 +26,8 @@ interface Call {
   idempotencyKey?: string;
 }
 
-function target(path: string, query: Query | undefined): string {
-  const pairs = Object.entries(query ?? {})
-    .filter(([, value]) => value !== undefined)
-    .map(([name, value]) => `${name}=${encodeURIComponent(String(value))}`);
-  return pairs.length ? `${path}?${pairs.join("&")}` : path;
-}
-
-const segment = (value: string) => encodeURIComponent(value);
-
 /** The path of a page, or of what lies under it. */
 const pagePath = (pageId: string, rest = "") => `/v1/pages/${segment(pageId)}${rest}`;
-
-/** Drops the keys that were left out; `null` stays and clears the field. */
-function defined(fields: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
-}
 
 const time = (value: Date | undefined) => value?.toISOString().replace(".000Z", "Z");
 
@@ -132,14 +117,7 @@ export class StatusPagesClient {
   }
 
   private async send(call: Call): Promise<Response> {
-    // A URL drops or folds these segments, so the request would reach another route.
-    if (
-      call.path
-        .split("/")
-        .slice(1)
-        .some((part) => part === "" || part === "." || part === "..")
-    )
-      throw new StatusPagesError("an id is empty, `.` or `..`");
+    if (changesRoute(call.path)) throw new StatusPagesError("an id is empty, `.` or `..`");
     const headers: Record<string, string> = {};
     let body: string | Uint8Array | undefined;
     if (call.json !== undefined) {

@@ -8,6 +8,7 @@ assert.strictEqual(typeof cjs.signedFetch, "function", "require() exposes signed
 for (const [subpath, name] of [
   ["auth/browser", "signRequest"],
   ["accounts/server", "BackchannelLogout"],
+  ["site-protection", "verifyCaptcha"],
   ["speech", "SpeechClient"],
   ["status-pages", "StatusPagesClient"],
   ["storage", "StorageClient"],
@@ -22,6 +23,7 @@ for (const [subpath, name] of [
 Promise.all([
   import("@vigrise/sdk/auth"),
   import("@vigrise/sdk/accounts/server"),
+  import("@vigrise/sdk/site-protection"),
   import("@vigrise/sdk/speech"),
   import("@vigrise/sdk/status-pages"),
   import("@vigrise/sdk/storage"),

@@ -10,6 +10,7 @@
   "include": [
     "src/auth",
     "src/services/accounts/server",
+    "src/services/site-protection",
     "src/services/speech",
     "src/services/status-pages",
     "src/services/storage"

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { assumeRole, signedFetch } from "../src/auth/index.js";
 import { signedFetch as browserSignedFetch } from "../src/auth/browser.js";
 import { IdTokenVerifier, Jwks, OAuth2Client } from "../src/services/accounts/server/index.js";
+import { SiteProtectionClient, verifyCaptcha } from "../src/services/site-protection/index.js";
 import { SpeechClient } from "../src/services/speech/index.js";
 import { StatusPagesClient } from "../src/services/status-pages/index.js";
 import { StorageClient } from "../src/services/storage/index.js";
@@ -34,6 +35,7 @@ async function proxy() {
 }
 
 const calls: Record<string, (url: string) => Promise<unknown>> = {
+  "site protection": (url) => new SiteProtectionClient({ endpoint: url, credentials }).usage(),
   speech: (url) => new SpeechClient({ endpoint: url, credentials }).listVoices(),
   storage: (url) => new StorageClient({ endpoint: url, credentials }).listBuckets(),
   "status pages": (url) => new StatusPagesClient({ endpoint: url, credentials }).getPage("pg_1"),
@@ -79,6 +81,12 @@ describe("the name on the wire", () => {
     await new StatusPagesClient({ endpoint: "https://status.test", credentials }).listPages();
     expect(sent.map((headers) => headers.has("user-agent"))).toEqual([false, false]);
   });
+});
+
+it("names the SDK when it verifies a captcha", async () => {
+  const server = await proxy();
+  await expect(verifyCaptcha({ secret: "sps_x", response: "token", endpoint: server.url })).rejects.toThrow("403");
+  expect(server.last().headers["user-agent"]).toBe(agent);
 });
 
 describe("a quoted answer", () => {

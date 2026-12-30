@@ -33,6 +33,11 @@
       "import": "./dist/services/accounts/server/index.js",
       "require": "./dist/cjs/services/accounts/server/index.js"
     },
+    "./site-protection": {
+      "types": "./dist/services/site-protection/index.d.ts",
+      "import": "./dist/services/site-protection/index.js",
+      "require": "./dist/cjs/services/site-protection/index.js"
+    },
     "./speech": {
       "types": "./dist/services/speech/index.d.ts",
       "import": "./dist/services/speech/index.js",
