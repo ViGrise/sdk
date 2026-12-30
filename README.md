@@ -19,9 +19,9 @@ for each ViGrise service.
 
 | Language | Install | Requires | Guide |
 | --- | --- | --- | --- |
-| Rust | `cargo add vigrise --features speech,status-pages,storage` | Rust 1.85, edition 2024 | [rust/vigrise](rust/vigrise/README.md) |
+| Rust | `cargo add vigrise --features site-protection,speech,status-pages,storage` | Rust 1.85, edition 2024 | [rust/vigrise](rust/vigrise/README.md) |
 | TypeScript | `npm install @vigrise/sdk` | Node 24 | [typescript/sdk](typescript/sdk/README.md) |
-| Python | `pip install "vigrise[speech,status-pages,storage]"` | Python 3.9 | [python](python/README.md) |
+| Python | `pip install "vigrise[site-protection,speech,status-pages,storage]"` | Python 3.9 | [python](python/README.md) |
 | Command line | `cargo install vigrise-cli` | | [rust/vigrise-cli](rust/vigrise-cli/README.md) |
 
 ## Services
@@ -29,6 +29,7 @@ for each ViGrise service.
 | Service | What it does | Guide |
 | --- | --- | --- |
 | Auth | VGR4 signing, credentials, role sessions, sign-in from the command line | [docs/auth](docs/auth/README.md) |
+| Site Protection | Captcha verification, sites, secrets, statistics | [docs/site-protection](docs/site-protection/README.md) |
 | Speech | Text to speech, voice cloning, jobs and webhooks | [docs/speech](docs/speech/README.md) |
 | Status Pages | Status pages, components, incidents, maintenance, monitors, subscribers and webhooks | [docs/status-pages](docs/status-pages/README.md) |
 | Storage | Buckets, objects, multipart uploads, presigned URLs | [docs/storage](docs/storage/README.md) |

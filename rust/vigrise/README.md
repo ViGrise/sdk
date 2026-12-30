@@ -5,7 +5,7 @@ services in one crate, each service behind a Cargo feature. Requires Rust 1.85 (
 for the clients, Tokio.
 
 ```sh
-cargo add vigrise --features speech,status-pages,storage
+cargo add vigrise --features site-protection,speech,status-pages,storage
 ```
 
 ## Features
@@ -24,6 +24,7 @@ No feature is on by default. `vigrise::auth` is always available.
 | `accounts-testing` | `accounts::testing::TestSigner` for app tests |
 | `service-delegation` | Internal ViGrise service delegation helpers (use with `storage` or `verify`) |
 | `storage` | `vigrise::storage`: the Storage client |
+| `site-protection` | `vigrise::site_protection`: captcha verification and the Site Protection client |
 | `speech` | `vigrise::speech`: the Speech client and webhook verification |
 | `status-pages` | `vigrise::status_pages`: the Status Pages client and webhook verification |
 

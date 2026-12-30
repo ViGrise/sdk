@@ -91,8 +91,8 @@ Temporary credentials of a role session (`VGST...`) also carry a session token:
 
 ## Endpoints
 
-A service lives on `https://<service>-api.vigrise.com` (`speech-api`,
-`status-pages-api`, `storage-api`, `sts-api`). A client resolves its endpoint in this order:
+A service lives on `https://<service>-api.vigrise.com` (`site-protection-api`,
+`speech-api`, `status-pages-api`, `storage-api`, `sts-api`). A client resolves its endpoint in this order:
 
 1. The `endpoint` argument.
 2. `VIGRISE_ENDPOINT_URL_<SERVICE>`, for example `VIGRISE_ENDPOINT_URL_SPEECH`

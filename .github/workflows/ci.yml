@@ -37,6 +37,7 @@ jobs:
       - run: cargo clippy --features status-pages -- -D warnings
       - run: cargo clippy --features storage,verify,service-delegation -- -D warnings
       - run: cargo clippy --features accounts -- -D warnings
+      - run: cargo clippy --features site-protection -- -D warnings
       - run: cargo clippy --all-targets --all-features -- -D warnings
       - run: cargo test
       - run: cargo test --features service-delegation
