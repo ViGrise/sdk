@@ -99,7 +99,8 @@ removes the protection for as long as the failure lasts.
 Management calls are VGR4-signed for the `site-protection` service. A site has a
 public site key for the widget and a secret for your server. The secret is shown
 once, by the call that creates the site or rotates it, and debug output of the
-answer redacts it.
+answer redacts it. In TypeScript the JSON of that answer holds the secret, so it
+goes to a secret store and into no log.
 
 ```rust
 use std::sync::Arc;
@@ -138,7 +139,8 @@ A repeated create with the same idempotency key answers the site without a
 secret; rotate the secret if the first answer was lost. After a rotation the
 previous secret keeps working for `previous_expires_in` seconds
 (`previousExpiresIn`, a day by default), and `end_secret` (`endSecret`) ends it at
-once. A second rotation waits until one secret is left.
+once. While two secrets are valid, another rotation is refused with `InvalidState`
+(409).
 
 | Operation | What it does |
 | --- | --- |
