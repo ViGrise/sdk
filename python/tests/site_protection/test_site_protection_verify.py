@@ -1,4 +1,7 @@
 import json
+import os
+import subprocess
+import sys
 import threading
 import time
 from datetime import timezone
@@ -242,3 +245,115 @@ def test_the_address_comes_from_the_argument_then_the_service_then_the_shared_va
   monkeypatch.delenv("VIGRISE_ENDPOINT_URL")
   default = "site-protection-api.vigrise.com"
   assert call() == (default, f"https://{default}")
+
+
+# A process of its own, where no earlier call has prepared anything.
+_COLD = """
+import json, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from vigrise.site_protection import CaptchaUnavailable, verify_captcha
+
+class Handler(BaseHTTPRequestHandler):
+  def do_POST(self):
+    self.rfile.read(int(self.headers["content-length"]))
+    body = json.dumps({"success": False, "error-codes": []}).encode()
+    self.send_response(200)
+    self.send_header("content-length", str(len(body)))
+    self.end_headers()
+    self.wfile.write(body)
+
+  def log_message(self, *args):
+    pass
+
+class Server(ThreadingHTTPServer):
+  daemon_threads = True
+  block_on_close = False
+  request_queue_size = 512
+
+server = Server(("127.0.0.1", 0), Handler)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+url = f"http://127.0.0.1:{server.server_port}"
+"""
+
+
+def _run_cold(script):
+  root = str(Path(__file__).parents[2])
+  env = {**os.environ, "PYTHONPATH": root, "NO_PROXY": "*", "PYTHONDONTWRITEBYTECODE": "1"}
+  return subprocess.run(
+    [sys.executable, "-c", _COLD + script], env=env, capture_output=True, text=True, timeout=60
+  )
+
+
+def test_many_first_calls_at_once_all_get_an_answer():
+  process = _run_cold("""
+outcomes = []
+gate = threading.Barrier(100)
+
+def call():
+  gate.wait()
+  try:
+    outcomes.append(verify_captcha("sps_x", "token", endpoint=url).success)
+  except CaptchaUnavailable as error:
+    outcomes.append(str(error))
+
+calls = [threading.Thread(target=call) for _ in range(100)]
+for thread in calls:
+  thread.start()
+for thread in calls:
+  thread.join()
+time.sleep(0.3)
+left = sum("captcha" in thread.name for thread in threading.enumerate())
+print(outcomes.count(False), left)
+""")
+  assert (process.returncode, process.stdout) == (0, "100 0\n"), process.stderr[-2000:]
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="needs fork")
+def test_a_child_forked_during_a_first_call_can_verify():
+  process = _run_cold("""
+import os, signal, httpx
+
+build, building = httpx.create_ssl_context, threading.Event()
+
+def slow_build(*args, **kwargs):
+  building.set()
+  time.sleep(0.5)
+  return build(*args, **kwargs)
+
+httpx.create_ssl_context = slow_build
+first = threading.Thread(target=verify_captcha, args=("sps_x", "token"), kwargs={"endpoint": url})
+first.start()
+building.wait()
+child = os.fork()
+if child == 0:
+  signal.alarm(10)
+  httpx.create_ssl_context = build
+  # The server thread stays with the parent, which serves the child too.
+  os._exit(0 if not verify_captcha("sps_x", "token", endpoint=url).success else 1)
+_, status = os.waitpid(child, 0)
+first.join()
+print(status)
+""")
+  assert (process.returncode, process.stdout) == (0, "0\n"), process.stderr[-2000:]
+
+
+async def test_a_transport_of_the_caller_stays_open(verify):
+  closed = []
+
+  class Transport(httpx.BaseTransport, httpx.AsyncBaseTransport):
+    def handle_request(self, http_request):
+      return httpx.Response(200, json=NOTHING["body"])
+
+    async def handle_async_request(self, http_request):
+      return self.handle_request(http_request)
+
+    def close(self):
+      closed.append("close")
+
+    async def aclose(self):
+      closed.append("aclose")
+
+  transport = Transport()
+  for _ in range(2):
+    await verify(SECRET, "token", transport=transport)
+  assert closed == []

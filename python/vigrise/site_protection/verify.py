@@ -4,12 +4,12 @@ credentials."""
 import asyncio
 import contextlib
 import json
+import os
 import socket
 import threading
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
-from functools import lru_cache
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 import httpx
@@ -137,10 +137,29 @@ def _outcome(
   return None, CaptchaUnavailable(message, status)
 
 
-@lru_cache(maxsize=1)
+_tls_context = None
+_tls_lock = threading.Lock()
+
+
+def _new_tls_lock() -> None:
+  global _tls_lock
+  _tls_lock = threading.Lock()
+
+
+# A child forked while the lock is held gets a lock of its own.
+if hasattr(os, "register_at_fork"):
+  os.register_at_fork(after_in_child=_new_tls_lock)
+
+
 def _tls():
-  """The TLS settings of `httpx`, which take time to build, for every call."""
-  return httpx.create_ssl_context()
+  """The TLS settings of `httpx`, built once for every call. Building them takes long enough to
+  matter, so a call asks for them before the time of an attempt starts."""
+  global _tls_context
+  if _tls_context is None:
+    with _tls_lock:
+      if _tls_context is None:
+        _tls_context = httpx.create_ssl_context()
+  return _tls_context
 
 
 class _Connection:
@@ -240,14 +259,20 @@ def verify_captcha(
   if not response:
     return _refused("missing-input-response")
   url, content = _request(secret, response, remote_ip, idempotency_key, endpoint)
+  tls = _tls()
 
   def send(trace):
+    http = None
     try:
-      with httpx.Client(transport=transport, timeout=timeout, verify=_tls()) as http:
-        reply = http.post(url, content=content, headers=_HEADERS, extensions={"trace": trace})
-        return _outcome(reply.status_code, reply.content)
+      http = httpx.Client(transport=transport, timeout=timeout, verify=tls)
+      reply = http.post(url, content=content, headers=_HEADERS, extensions={"trace": trace})
+      return _outcome(reply.status_code, reply.content)
     except (httpx.HTTPError, httpx.InvalidURL) as error:
       return None, _lost(error)
+    finally:
+      # Closing a client closes its transport, and a transport of the caller stays theirs.
+      if http is not None and transport is None:
+        http.close()
 
   def attempt():
     return _within(timeout, send) or (None, _lost(asyncio.TimeoutError()))
@@ -277,10 +302,16 @@ async def averify_captcha(
     return _refused("missing-input-response")
   url, content = _request(secret, response, remote_ip, idempotency_key, endpoint)
 
+  tls = _tls()
+
   async def send():
-    async with httpx.AsyncClient(transport=transport, timeout=timeout, verify=_tls()) as http:
+    http = httpx.AsyncClient(transport=transport, timeout=timeout, verify=tls)
+    try:
       reply = await http.post(url, content=content, headers=_HEADERS)
       return _outcome(reply.status_code, reply.content)
+    finally:
+      if transport is None:
+        await http.aclose()
 
   async def attempt():
     try:
