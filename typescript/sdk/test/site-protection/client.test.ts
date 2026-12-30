@@ -150,7 +150,7 @@ describe("SiteProtectionClient", () => {
     const { client } = await siteProtection((request) =>
       request.target === "/login"
         ? { status: 200, body: "<html>Sign in</html>" }
-        : { status, body, headers: status === 303 ? { location: "/login" } : {} },
+        : { status, body, headers: { location: "/login" } },
     );
     await expect(client.deleteSite("site_1")).rejects.toThrow(SiteProtectionTransportError);
     await expect(client.endSecret("site_1", "sec_1")).rejects.toThrow(SiteProtectionTransportError);
