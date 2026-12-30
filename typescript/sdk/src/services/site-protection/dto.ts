@@ -43,7 +43,10 @@ export interface Site {
   updatedAt: Date;
 }
 
-/** A site with a secret that is shown once. `console.log` and `JSON.stringify` redact it; read `secret` to keep it. */
+/**
+ * A site with a secret that is shown once. `console.log` and `util.inspect` redact it. Its JSON holds the
+ * secret, so it goes to a secret store and into no log.
+ */
 export interface SiteWithSecret {
   site: Site;
   /** Left out when a create is repeated with its idempotency key. */

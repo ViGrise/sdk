@@ -2,7 +2,7 @@ import { camelize } from "../../common/case.js";
 import { environmentCredentials } from "../../common/credentials.js";
 import { resolveEndpoint } from "../../common/endpoint.js";
 import type { Page } from "../../common/pagination.js";
-import { changesRoute, defined, segment, target, type Query } from "../../common/rest.js";
+import { changesRoute, defined, hideSecret, segment, target, type Query } from "../../common/rest.js";
 import { SignedHttp } from "../../common/signed.js";
 import type { Credentials, CredentialsProvider } from "../../auth/types.js";
 import type * as dto from "./dto.js";
@@ -40,13 +40,10 @@ const captchaFields = (options: dto.UpdateCaptchaOptions) =>
 
 const unreadable = () => new SiteProtectionTransportError("the answer is not the expected object");
 
-const REDACT = Symbol.for("nodejs.util.inspect.custom");
-
-/** Keeps the one-time secret of an answer out of what `console.log` and `JSON.stringify` show. */
-function hideSecret(answer: dto.SiteWithSecret): dto.SiteWithSecret {
-  if (answer.secret === undefined) return answer;
-  const redacted = () => ({ site: answer.site, secret: "<redacted>" });
-  return Object.defineProperties(answer, { [REDACT]: { value: redacted }, toJSON: { value: redacted } });
+/** The entries of a list in an answer, which are objects. */
+function objects(value: unknown): any[] {
+  if (!Array.isArray(value) || !value.every((entry) => entry && typeof entry === "object")) throw unreadable();
+  return value;
 }
 
 /** A client for the sites of a project. Every call is VGR4-signed for the `site-protection` service. */
@@ -96,14 +93,24 @@ export class SiteProtectionClient {
     return camelize(await this.raw(call, "id"));
   }
 
-  private async withSecret(call: Call): Promise<dto.SiteWithSecret> {
-    return hideSecret(camelize(await this.raw(call, "site")));
+  /** An answer with a `secret`, which is `null` only where the call may be a repeat. */
+  private async withSecret(call: Call, repeatable: boolean): Promise<dto.SiteWithSecret> {
+    const answer = await this.raw(call, "site");
+    if (typeof answer.secret !== "string" && !(repeatable && answer.secret === null)) throw unreadable();
+    return hideSecret(camelize(answer));
+  }
+
+  /** A delete is done on `204` alone: another answer, such as a sign-in page behind a redirect, leaves the resource as it may be. */
+  private async delete(path: string): Promise<void> {
+    const response = await this.send({ method: "DELETE", path });
+    if (response.status !== 204)
+      throw new SiteProtectionTransportError(`the answer to a delete has status ${response.status}`);
   }
 
   /** One page of a list, each item read by `item`. */
   private async list<T>(path: string, options: dto.ListOptions, item: (entry: any) => T): Promise<Page<T>> {
     const answer = await this.raw({ path, query: { cursor: options.cursor, limit: options.limit } }, "items");
-    return { data: answer.items.map(item), nextCursor: answer.next_cursor ?? undefined };
+    return { data: objects(answer.items).map(item), nextCursor: answer.next_cursor ?? undefined };
   }
 
   /** One page of the sites of the project. */
@@ -119,7 +126,8 @@ export class SiteProtectionClient {
       development: options.development,
       captcha: options.captcha && captchaFields(options.captcha),
     });
-    return this.withSecret({ method: "POST", path: "/v1/sites", json, idempotencyKey: options.idempotencyKey });
+    const call = { method: "POST", path: "/v1/sites", json, idempotencyKey: options.idempotencyKey };
+    return this.withSecret(call, true);
   }
 
   getSite(siteId: string): Promise<dto.Site> {
@@ -137,19 +145,19 @@ export class SiteProtectionClient {
   }
 
   /** Deletes a site; its widget and secrets stop within a minute. */
-  async deleteSite(siteId: string): Promise<void> {
-    await this.send({ method: "DELETE", path: sitePath(siteId) });
+  deleteSite(siteId: string): Promise<void> {
+    return this.delete(sitePath(siteId));
   }
 
   /** Gives a site a new secret, shown this once, beside the previous one. */
   rotateSecret(siteId: string, options: dto.RotateSecretOptions = {}): Promise<dto.SiteWithSecret> {
     const json = defined({ previous_expires_in: options.previousExpiresIn });
-    return this.withSecret({ method: "POST", path: sitePath(siteId, "/secrets"), json });
+    return this.withSecret({ method: "POST", path: sitePath(siteId, "/secrets"), json }, false);
   }
 
   /** Ends a secret at once. The last valid one stays. */
-  async endSecret(siteId: string, secretId: string): Promise<void> {
-    await this.send({ method: "DELETE", path: sitePath(siteId, `/secrets/${segment(secretId)}`) });
+  endSecret(siteId: string, secretId: string): Promise<void> {
+    return this.delete(sitePath(siteId, `/secrets/${segment(secretId)}`));
   }
 
   /** What happened on a site, day by day. */
@@ -157,7 +165,7 @@ export class SiteProtectionClient {
     const query = { from: options.from, to: options.to };
     const answer = await this.raw({ path: sitePath(siteId, "/statistics"), query }, "days");
     // The keys of `refused` are error codes and stay as they are.
-    const days = answer.days.map((day: any) => ({ ...camelize(day), refused: day.refused }));
+    const days = objects(answer.days).map((day: any) => ({ ...camelize(day), refused: day.refused }));
     return { from: answer.from, to: answer.to, days };
   }
 

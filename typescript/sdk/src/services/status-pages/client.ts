@@ -1,7 +1,7 @@
 import { camelize } from "../../common/case.js";
 import { environmentCredentials } from "../../common/credentials.js";
 import { resolveEndpoint } from "../../common/endpoint.js";
-import { changesRoute, defined, segment, target, type Query } from "../../common/rest.js";
+import { changesRoute, defined, hideSecret, segment, target, type Query } from "../../common/rest.js";
 import { SignedHttp } from "../../common/signed.js";
 import type { Page } from "../../common/pagination.js";
 import type { Credentials, CredentialsProvider } from "../../auth/types.js";
@@ -89,14 +89,6 @@ const metricFields = (options: dto.UpdateMetricOptions) => ({
 
 /** Turns the `at` of a check result or a metric point into a date. */
 const timed = <T>(entry: { at: string | Date }): T => ({ ...entry, at: new Date(entry.at) }) as T;
-
-const REDACT = Symbol.for("nodejs.util.inspect.custom");
-
-/** Keeps the one-time secret of an answer out of what Node's `console.log` and `util.inspect` show. */
-function hideSecret<T extends { secret?: string }>(answer: T): T {
-  if (answer.secret === undefined) return answer;
-  return Object.defineProperty(answer, REDACT, { value: () => ({ ...answer, secret: "<redacted>" }) });
-}
 
 /** A client for ViGrise Status Pages. Every call is VGR4-signed for the `status-pages` service. */
 export class StatusPagesClient {

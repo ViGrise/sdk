@@ -1,4 +1,4 @@
-/** Paths and queries of the JSON APIs. */
+/** Paths, queries and answers of the JSON APIs. */
 
 export type Query = Record<string, string | number | undefined>;
 
@@ -23,4 +23,12 @@ export function changesRoute(path: string): boolean {
 /** Drops the keys that were left out; `null` stays and clears the field. */
 export function defined(fields: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
+}
+
+const REDACT = Symbol.for("nodejs.util.inspect.custom");
+
+/** Keeps the one-time secret of an answer out of what Node's `console.log` and `util.inspect` show. */
+export function hideSecret<T extends { secret?: string }>(answer: T): T {
+  if (answer.secret === undefined) return answer;
+  return Object.defineProperty(answer, REDACT, { value: () => ({ ...answer, secret: "<redacted>" }) });
 }

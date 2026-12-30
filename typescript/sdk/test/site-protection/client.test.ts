@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { inspect } from "node:util";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   SiteProtectionClient,
   SiteProtectionError,
   SiteProtectionServiceError,
   SiteProtectionTransportError,
+  verifyCaptcha,
 } from "../../src/services/site-protection/index.js";
 import { fakeServer, jsonReply, type FakeServer } from "../helpers/fake-server.js";
 
@@ -35,6 +36,8 @@ function answer(name: string, status: number) {
 
 const servers: FakeServer[] = [];
 afterEach(async () => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   while (servers.length) await servers.pop()!.close();
 });
 
@@ -109,7 +112,9 @@ describe("SiteProtectionClient", () => {
     expect(answers.create_site_again.secret).toBeUndefined();
     for (const created of [answers.create_site, answers.rotate_secret]) {
       expect(created.secret).toBe("sps_shown_once");
-      expect(inspect(created, { depth: 10 }) + JSON.stringify(created)).not.toContain("sps_shown_once");
+      expect(inspect(created, { depth: 10 })).not.toContain("sps_shown_once");
+      // JSON is how the value reaches a secret store.
+      expect(JSON.parse(JSON.stringify(created)).secret).toBe("sps_shown_once");
     }
   });
 
@@ -135,6 +140,62 @@ describe("SiteProtectionClient", () => {
       }
     },
   );
+
+  it.each([
+    [200, "<html>Sign in</html>"],
+    [200, "{}"],
+    [202, ""],
+    [303, ""],
+  ])("does not count a delete answered with %i %s as done", async (status, body) => {
+    const { client } = await siteProtection((request) =>
+      request.target === "/login"
+        ? { status: 200, body: "<html>Sign in</html>" }
+        : { status, body, headers: status === 303 ? { location: "/login" } : {} },
+    );
+    await expect(client.deleteSite("site_1")).rejects.toThrow(SiteProtectionTransportError);
+    await expect(client.endSecret("site_1", "sec_1")).rejects.toThrow(SiteProtectionTransportError);
+  });
+
+  it("needs the secret in the answer that creates or rotates", async () => {
+    const { site } = vectors.objects.created;
+    let body: unknown = { site };
+    const { client } = await siteProtection(() => jsonReply(body, 201));
+    await expect(client.createSite("Shop", hostnames)).rejects.toThrow(SiteProtectionTransportError);
+    await expect(client.rotateSecret("site_1")).rejects.toThrow(SiteProtectionTransportError);
+    body = { site, secret: null };
+    await expect(client.rotateSecret("site_1")).rejects.toThrow(SiteProtectionTransportError);
+  });
+
+  it.each([{ items: "x" }, { items: {} }, { items: [null] }, { days: "x" }, { days: {} }, { days: [null] }])(
+    "reports the wrong type in %j as an unreadable answer",
+    async (body) => {
+      const { client } = await siteProtection(() => jsonReply(body));
+      const call = "items" in body ? () => client.auditEvents("site_1") : () => client.statistics("site_1");
+      await expect(call()).rejects.toThrow(SiteProtectionTransportError);
+    },
+  );
+
+  it("calls the address of the option, then of the service variable, then of the shared one", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+      asked.push(new URL(input instanceof Request ? input.url : String(input)).host);
+      return Response.json({ success: false, "error-codes": [] });
+    });
+    const credentials = { accessKeyId: "VGAKTEST", secretAccessKey: "secret" };
+    const call = async (endpoint?: string) => {
+      await verifyCaptcha({ secret: "sps_x", response: "token", endpoint });
+      await new SiteProtectionClient({ endpoint, credentials }).deleteSite("site_1").catch(() => {});
+      return asked.splice(0);
+    };
+    vi.stubEnv("VIGRISE_ENDPOINT_URL_SITE_PROTECTION", "https://service.test/");
+    vi.stubEnv("VIGRISE_ENDPOINT_URL", "https://shared.test");
+    expect(await call("https://given.test")).toEqual(["given.test", "given.test"]);
+    expect(await call()).toEqual(["service.test", "service.test"]);
+    vi.stubEnv("VIGRISE_ENDPOINT_URL_SITE_PROTECTION", "");
+    expect(await call()).toEqual(["shared.test", "shared.test"]);
+    vi.stubEnv("VIGRISE_ENDPOINT_URL", "");
+    expect(await call()).toEqual(["site-protection-api.vigrise.com", "site-protection-api.vigrise.com"]);
+  });
 
   it("sends nothing for an id that would change the route", async () => {
     const { server, client } = await siteProtection(() => ({ status: 204 }));
