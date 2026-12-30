@@ -2,6 +2,8 @@
 
 #[cfg(feature = "accounts")]
 pub mod accounts;
+#[cfg(feature = "site-protection")]
+pub mod site_protection;
 #[cfg(feature = "speech")]
 pub mod speech;
 #[cfg(feature = "status-pages")]

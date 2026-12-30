@@ -64,7 +64,7 @@ impl SignedHttp {
     self
   }
 
-  #[cfg(all(test, feature = "status-pages"))]
+  #[cfg(all(test, any(feature = "status-pages", feature = "site-protection")))]
   pub(crate) fn endpoint(&self) -> &str {
     &self.endpoint
   }

@@ -28,6 +28,7 @@ accounts-testing = ["accounts", "dep:rsa"]
 storage = ["reqwest", "dep:bytes", "dep:futures-util"]
 speech = ["reqwest", "dep:base64", "dep:bytes", "dep:futures-util", "dep:subtle", "dep:tokio", "chrono/serde"]
 status-pages = ["reqwest", "dep:base64", "dep:bytes", "dep:subtle", "chrono/serde"]
+site-protection = ["reqwest", "dep:bytes", "dep:uuid", "uuid/v4", "chrono/serde"]
 
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
@@ -61,7 +62,7 @@ uuid = { version = "1", optional = true, features = ["serde"] }
 
 [dev-dependencies]
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
-vigrise = { path = ".", features = ["sigv4", "metering", "openapi", "accounts-testing", "storage", "speech", "status-pages"] }
+vigrise = { path = ".", features = ["sigv4", "metering", "openapi", "accounts-testing", "storage", "speech", "status-pages", "site-protection"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
 axum = { version = "0.8", features = ["tokio", "http1", "json", "query", "form"] }
 tower = { version = "0.5", features = ["util"] }
@@ -77,6 +78,10 @@ required-features = ["speech"]
 [[example]]
 name = "status_pages"
 required-features = ["status-pages"]
+
+[[example]]
+name = "site_protection"
+required-features = ["site-protection"]
 
 [package.metadata.docs.rs]
 all-features = true

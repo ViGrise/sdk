@@ -14,6 +14,7 @@ use vigrise::auth::Credentials;
 use vigrise::auth::metering::{UsageReporter, UsageReporterConfig};
 use vigrise::auth::sts::{AssumeRoleRequest, StsClient};
 use vigrise::auth::verify::{AuthorizeClient, AuthorizeRequest, Authorized, Authorizer, Principal};
+use vigrise::site_protection::{SiteProtectionClient, VerifyOptions, verify_captcha};
 use vigrise::speech::SpeechClient;
 use vigrise::status_pages::StatusPagesClient;
 use vigrise::storage::StorageClient;
@@ -101,6 +102,17 @@ async fn every_client_names_the_sdk_and_quotes_an_answer_that_is_not_ours() {
   assert!(matches!(error, AccountsError::Jwks(_)), "{error:?}");
   quoted(&error.to_string());
   seen(6);
+
+  let sites = SiteProtectionClient::new(Arc::new(credentials())).with_endpoint(&url);
+  quoted(&sites.usage().await.unwrap_err().to_string());
+  seen(7);
+
+  let options = VerifyOptions {
+    endpoint: Some(url.clone()),
+    ..Default::default()
+  };
+  assert!(verify_captcha("sps_x", "token", &options).await.is_err());
+  seen(8);
 }
 
 #[tokio::test]

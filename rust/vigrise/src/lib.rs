@@ -21,6 +21,11 @@ pub use services::accounts;
 #[cfg_attr(docsrs, doc(cfg(feature = "storage")))]
 pub use services::storage;
 
+/// Verification of ViGrise captcha tokens and the client of Site Protection.
+#[cfg(feature = "site-protection")]
+#[cfg_attr(docsrs, doc(cfg(feature = "site-protection")))]
+pub use services::site_protection;
+
 /// Client for the Speech API.
 #[cfg(feature = "speech")]
 #[cfg_attr(docsrs, doc(cfg(feature = "speech")))]

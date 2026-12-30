@@ -1,0 +1,293 @@
+{
+  "objects": {
+    "site": {
+      "id": "site_1",
+      "name": "Shop",
+      "site_key": "spk_1",
+      "state": "active",
+      "development": false,
+      "hostnames": [
+        "shop.example",
+        "*.shop.example"
+      ],
+      "captcha": {
+        "mode": "managed",
+        "types": null,
+        "strictness": "standard",
+        "at_high_risk": "challenge"
+      },
+      "secrets": [
+        {
+          "id": "sec_1",
+          "last_four": "x7Qa",
+          "created_at": "2026-12-29T10:00:00Z",
+          "expires_at": null
+        }
+      ],
+      "created_at": "2026-12-29T10:00:00Z",
+      "updated_at": "2026-12-29T10:00:00Z"
+    },
+    "created": {
+      "site": {
+        "id": "site_1",
+        "name": "Shop",
+        "site_key": "spk_1",
+        "state": "active",
+        "development": false,
+        "hostnames": [
+          "shop.example",
+          "*.shop.example"
+        ],
+        "captcha": {
+          "mode": "managed",
+          "types": null,
+          "strictness": "standard",
+          "at_high_risk": "challenge"
+        },
+        "secrets": [
+          {
+            "id": "sec_1",
+            "last_four": "x7Qa",
+            "created_at": "2026-12-29T10:00:00Z",
+            "expires_at": null
+          }
+        ],
+        "created_at": "2026-12-29T10:00:00Z",
+        "updated_at": "2026-12-29T10:00:00Z"
+      },
+      "secret": "sps_shown_once"
+    },
+    "replayed": {
+      "site": {
+        "id": "site_1",
+        "name": "Shop",
+        "site_key": "spk_1",
+        "state": "active",
+        "development": false,
+        "hostnames": [
+          "shop.example",
+          "*.shop.example"
+        ],
+        "captcha": {
+          "mode": "managed",
+          "types": null,
+          "strictness": "standard",
+          "at_high_risk": "challenge"
+        },
+        "secrets": [
+          {
+            "id": "sec_1",
+            "last_four": "x7Qa",
+            "created_at": "2026-12-29T10:00:00Z",
+            "expires_at": null
+          }
+        ],
+        "created_at": "2026-12-29T10:00:00Z",
+        "updated_at": "2026-12-29T10:00:00Z"
+      },
+      "secret": null
+    },
+    "statistics": {
+      "from": "2026-12-01",
+      "to": "2026-12-30",
+      "days": [
+        {
+          "day": "2026-12-30",
+          "types": [
+            {
+              "type": "background",
+              "shown": 120,
+              "solved": 118,
+              "missed": 0,
+              "fast": 2
+            }
+          ],
+          "verified": 110,
+          "refused": {
+            "invalid-input-response": 1,
+            "timeout-or-duplicate": 3
+          },
+          "refused_challenges": 4
+        }
+      ]
+    },
+    "usage": {
+      "sites": {
+        "used": 2,
+        "limit": 3
+      },
+      "verifications": {
+        "month": "2026-12",
+        "used": 4210,
+        "limit": null
+      }
+    },
+    "audit_event": {
+      "id": "evt_1",
+      "action": "UpdateSite",
+      "target_id": "site_1",
+      "actor_vrn": "operator",
+      "source_identity": null,
+      "details": {
+        "fields": [
+          "at_high_risk"
+        ],
+        "values": {
+          "at_high_risk": "refuse"
+        }
+      },
+      "created_at": "2026-12-29T10:00:00Z"
+    }
+  },
+  "next_cursor": "next-1",
+  "requests": [
+    {
+      "operation": "list_sites",
+      "method": "GET",
+      "target": "/v1/sites?cursor=a%2Fb%20c&limit=10",
+      "body": null,
+      "answer": "list:site",
+      "status": 200
+    },
+    {
+      "operation": "create_site",
+      "method": "POST",
+      "target": "/v1/sites",
+      "body": {
+        "name": "Shop",
+        "hostnames": [
+          "shop.example"
+        ],
+        "development": true,
+        "captcha": {
+          "mode": "non-interactive",
+          "types": [
+            "background",
+            "slider"
+          ],
+          "strictness": "strict",
+          "at_high_risk": "refuse"
+        }
+      },
+      "answer": "created",
+      "status": 201,
+      "idempotency_key": "key-1"
+    },
+    {
+      "operation": "create_site_again",
+      "method": "POST",
+      "target": "/v1/sites",
+      "body": {
+        "name": "Shop",
+        "hostnames": [
+          "shop.example"
+        ]
+      },
+      "answer": "replayed",
+      "status": 201,
+      "idempotency_key": "key-1"
+    },
+    {
+      "operation": "get_site",
+      "method": "GET",
+      "target": "/v1/sites/site%2F1",
+      "body": null,
+      "answer": "site",
+      "status": 200
+    },
+    {
+      "operation": "update_site",
+      "method": "PATCH",
+      "target": "/v1/sites/site_1",
+      "body": {
+        "name": "Shop 2",
+        "hostnames": [
+          "shop.example"
+        ],
+        "development": false
+      },
+      "answer": "site",
+      "status": 200
+    },
+    {
+      "operation": "update_captcha",
+      "method": "PATCH",
+      "target": "/v1/sites/site_1/captcha",
+      "body": {
+        "mode": "invisible",
+        "strictness": "relaxed",
+        "at_high_risk": "challenge"
+      },
+      "answer": "site",
+      "status": 200
+    },
+    {
+      "operation": "default_types",
+      "method": "PATCH",
+      "target": "/v1/sites/site_1/captcha",
+      "body": {
+        "types": null
+      },
+      "answer": "site",
+      "status": 200
+    },
+    {
+      "operation": "delete_site",
+      "method": "DELETE",
+      "target": "/v1/sites/site_1",
+      "body": null,
+      "answer": "none",
+      "status": 204
+    },
+    {
+      "operation": "rotate_secret",
+      "method": "POST",
+      "target": "/v1/sites/site_1/secrets",
+      "body": {
+        "previous_expires_in": 0
+      },
+      "answer": "created",
+      "status": 201
+    },
+    {
+      "operation": "rotate_secret_default",
+      "method": "POST",
+      "target": "/v1/sites/site_1/secrets",
+      "body": {},
+      "answer": "created",
+      "status": 201
+    },
+    {
+      "operation": "end_secret",
+      "method": "DELETE",
+      "target": "/v1/sites/site_1/secrets/sec_1",
+      "body": null,
+      "answer": "none",
+      "status": 204
+    },
+    {
+      "operation": "statistics",
+      "method": "GET",
+      "target": "/v1/sites/site_1/statistics?from=2026-12-01&to=2026-12-30",
+      "body": null,
+      "answer": "statistics",
+      "status": 200
+    },
+    {
+      "operation": "audit_events",
+      "method": "GET",
+      "target": "/v1/sites/site_1/audit-events?limit=100",
+      "body": null,
+      "answer": "list:audit_event",
+      "status": 200
+    },
+    {
+      "operation": "usage",
+      "method": "GET",
+      "target": "/v1/usage",
+      "body": null,
+      "answer": "usage",
+      "status": 200
+    }
+  ]
+}

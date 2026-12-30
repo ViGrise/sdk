@@ -1,0 +1,1370 @@
+{
+  "secret": "sps_vector_secret",
+  "cases": [
+    {
+      "name": "a token is accepted",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": true,
+        "challenge_ts": "2026-12-30T10:00:00Z",
+        "hostname": "shop.example",
+        "action": "login",
+        "cdata": "order-1"
+      },
+      "requests": 1
+    },
+    {
+      "name": "remote address and key are sent",
+      "response": "v1.token.test",
+      "remote_ip": "203.0.113.7",
+      "idempotency_key": "order-1",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": true,
+        "challenge_ts": "2026-12-30T10:00:00Z",
+        "hostname": "shop.example",
+        "action": "login",
+        "cdata": "order-1"
+      },
+      "requests": 1
+    },
+    {
+      "name": "an empty key is replaced",
+      "response": "v1.token.test",
+      "idempotency_key": "",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": true,
+        "challenge_ts": "2026-12-30T10:00:00Z",
+        "hostname": "shop.example",
+        "action": "login",
+        "cdata": "order-1"
+      },
+      "requests": 1
+    },
+    {
+      "name": "unknown fields are ignored",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": [],
+            "score": 1
+          }
+        }
+      ],
+      "result": {
+        "success": true,
+        "challenge_ts": "2026-12-30T10:00:00Z",
+        "hostname": "shop.example",
+        "action": "login",
+        "cdata": "order-1"
+      },
+      "requests": 1
+    },
+    {
+      "name": "refusal missing-input-secret",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": false,
+            "error-codes": [
+              "missing-input-secret"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "missing-input-secret"
+        ]
+      },
+      "requests": 1
+    },
+    {
+      "name": "refusal missing-input-response",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": false,
+            "error-codes": [
+              "missing-input-response"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "missing-input-response"
+        ]
+      },
+      "requests": 1
+    },
+    {
+      "name": "refusal invalid-input-secret",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": false,
+            "error-codes": [
+              "invalid-input-secret"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "invalid-input-secret"
+        ]
+      },
+      "requests": 1
+    },
+    {
+      "name": "refusal invalid-input-response",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": false,
+            "error-codes": [
+              "invalid-input-response"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "invalid-input-response"
+        ]
+      },
+      "requests": 1
+    },
+    {
+      "name": "refusal timeout-or-duplicate",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": false,
+            "error-codes": [
+              "timeout-or-duplicate"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "timeout-or-duplicate"
+        ]
+      },
+      "requests": 1
+    },
+    {
+      "name": "refusal a-code-added-later",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": false,
+            "error-codes": [
+              "a-code-added-later"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "a-code-added-later"
+        ]
+      },
+      "requests": 1
+    },
+    {
+      "name": "a bad request with a readable refusal",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "error-codes": [
+              "bad-request"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "bad-request"
+        ]
+      },
+      "requests": 1
+    },
+    {
+      "name": "an empty response is not sent",
+      "response": "",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "missing-input-response"
+        ]
+      },
+      "requests": 0
+    },
+    {
+      "name": "503 then an answer",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 503,
+          "body": {
+            "success": false,
+            "error-codes": [
+              "internal-error"
+            ]
+          }
+        },
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": true,
+        "challenge_ts": "2026-12-30T10:00:00Z",
+        "hostname": "shop.example",
+        "action": "login",
+        "cdata": "order-1"
+      },
+      "requests": 2
+    },
+    {
+      "name": "503 twice",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 503,
+          "body": {
+            "success": false,
+            "error-codes": [
+              "internal-error"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 503
+      },
+      "requests": 2
+    },
+    {
+      "name": "503 then a refusal",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 503,
+          "text": ""
+        },
+        {
+          "status": 200,
+          "body": {
+            "success": false,
+            "error-codes": [
+              "timeout-or-duplicate"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "timeout-or-duplicate"
+        ]
+      },
+      "requests": 2
+    },
+    {
+      "name": "too slow then an answer",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "slow": true
+        },
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": true,
+        "challenge_ts": "2026-12-30T10:00:00Z",
+        "hostname": "shop.example",
+        "action": "login",
+        "cdata": "order-1"
+      },
+      "requests": 2
+    },
+    {
+      "name": "too slow twice",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "slow": true
+        }
+      ],
+      "result": {
+        "unavailable": true
+      },
+      "requests": 2
+    },
+    {
+      "name": "lost connection then an answer",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "drop": true
+        },
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": true,
+        "challenge_ts": "2026-12-30T10:00:00Z",
+        "hostname": "shop.example",
+        "action": "login",
+        "cdata": "order-1"
+      },
+      "requests": 2
+    },
+    {
+      "name": "lost connection twice",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "drop": true
+        }
+      ],
+      "result": {
+        "unavailable": true
+      },
+      "requests": 2
+    },
+    {
+      "name": "503 then a lost connection",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 503,
+          "text": ""
+        },
+        {
+          "drop": true
+        },
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true
+      },
+      "requests": 2
+    },
+    {
+      "name": "rate limited",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 429,
+          "body": {
+            "success": false,
+            "error-codes": [
+              "rate-limited"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 429
+      },
+      "requests": 1
+    },
+    {
+      "name": "status 201 with an accepting body",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 201,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 201
+      },
+      "requests": 1
+    },
+    {
+      "name": "status 401 with an accepting body",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 401,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 401
+      },
+      "requests": 1
+    },
+    {
+      "name": "status 403 with an accepting body",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 403,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 403
+      },
+      "requests": 1
+    },
+    {
+      "name": "status 404 with an accepting body",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 404,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 404
+      },
+      "requests": 1
+    },
+    {
+      "name": "status 413 with an accepting body",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 413,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 413
+      },
+      "requests": 1
+    },
+    {
+      "name": "status 500 with an accepting body",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 500,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 500
+      },
+      "requests": 1
+    },
+    {
+      "name": "status 502 with an accepting body",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 502,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 502
+      },
+      "requests": 1
+    },
+    {
+      "name": "status 504 with an accepting body",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 504,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 504
+      },
+      "requests": 1
+    },
+    {
+      "name": "a redirect is not followed",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 307,
+          "location": "/elsewhere",
+          "text": ""
+        },
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 307
+      },
+      "requests": 1
+    },
+    {
+      "name": "400 with an accepting body",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 400,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 400
+      },
+      "requests": 1
+    },
+    {
+      "name": "400 with a page",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 400,
+          "text": "<html>Bad Request</html>"
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 400
+      },
+      "requests": 1
+    },
+    {
+      "name": "400 without error codes",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 400,
+          "body": {
+            "success": false
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 400
+      },
+      "requests": 1
+    },
+    {
+      "name": "400 with error codes that are no list",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 400,
+          "body": {
+            "success": false,
+            "error-codes": "bad-request"
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 400
+      },
+      "requests": 1
+    },
+    {
+      "name": "400 without success",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 400,
+          "body": {
+            "error-codes": [
+              "bad-request"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 400
+      },
+      "requests": 1
+    },
+    {
+      "name": "a page with status 200",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "text": "<html>Sign in to the network</html>"
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 200
+      },
+      "requests": 1
+    },
+    {
+      "name": "an empty answer",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "text": ""
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 200
+      },
+      "requests": 1
+    },
+    {
+      "name": "JSON that is no object",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "text": "true"
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 200
+      },
+      "requests": 1
+    },
+    {
+      "name": "success is missing",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 200
+      },
+      "requests": 1
+    },
+    {
+      "name": "success is text",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": "true",
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 200
+      },
+      "requests": 1
+    },
+    {
+      "name": "success is a number",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": 1,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 200
+      },
+      "requests": 1
+    },
+    {
+      "name": "an acceptance without challenge_ts",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 200
+      },
+      "requests": 1
+    },
+    {
+      "name": "an acceptance without hostname",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 200
+      },
+      "requests": 1
+    },
+    {
+      "name": "an acceptance without action",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 200
+      },
+      "requests": 1
+    },
+    {
+      "name": "an acceptance without cdata",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 200
+      },
+      "requests": 1
+    },
+    {
+      "name": "an acceptance with a number as hostname",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": 5,
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 200
+      },
+      "requests": 1
+    },
+    {
+      "name": "an acceptance with a time that is none",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "yesterday",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 200
+      },
+      "requests": 1
+    },
+    {
+      "name": "a refusal without error codes",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": false
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 200
+      },
+      "requests": 1
+    },
+    {
+      "name": "error codes that are not text",
+      "response": "v1.token.test",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": false,
+            "error-codes": [
+              1
+            ]
+          }
+        }
+      ],
+      "result": {
+        "unavailable": true,
+        "status": 200
+      },
+      "requests": 1
+    },
+    {
+      "name": "the expected action and hostname",
+      "response": "v1.token.test",
+      "expected": {
+        "action": "login",
+        "hostname": "shop.example"
+      },
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": true,
+        "challenge_ts": "2026-12-30T10:00:00Z",
+        "hostname": "shop.example",
+        "action": "login",
+        "cdata": "order-1"
+      },
+      "requests": 1
+    },
+    {
+      "name": "one of the expected hostnames",
+      "response": "v1.token.test",
+      "expected": {
+        "hostname": [
+          "www.shop.example",
+          "shop.example"
+        ]
+      },
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": true,
+        "challenge_ts": "2026-12-30T10:00:00Z",
+        "hostname": "shop.example",
+        "action": "login",
+        "cdata": "order-1"
+      },
+      "requests": 1
+    },
+    {
+      "name": "a hostname in another case",
+      "response": "v1.token.test",
+      "expected": {
+        "hostname": "Shop.Example"
+      },
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": true,
+        "challenge_ts": "2026-12-30T10:00:00Z",
+        "hostname": "shop.example",
+        "action": "login",
+        "cdata": "order-1"
+      },
+      "requests": 1
+    },
+    {
+      "name": "another action",
+      "response": "v1.token.test",
+      "expected": {
+        "action": "registration"
+      },
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "action-mismatch"
+        ]
+      },
+      "requests": 1
+    },
+    {
+      "name": "an action in another case",
+      "response": "v1.token.test",
+      "expected": {
+        "action": "Login"
+      },
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "action-mismatch"
+        ]
+      },
+      "requests": 1
+    },
+    {
+      "name": "an empty expected action",
+      "response": "v1.token.test",
+      "expected": {
+        "action": ""
+      },
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "action-mismatch"
+        ]
+      },
+      "requests": 1
+    },
+    {
+      "name": "another hostname",
+      "response": "v1.token.test",
+      "expected": {
+        "hostname": "example.com"
+      },
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "hostname-mismatch"
+        ]
+      },
+      "requests": 1
+    },
+    {
+      "name": "a subdomain of the expected hostname",
+      "response": "v1.token.test",
+      "expected": {
+        "hostname": "shop.example"
+      },
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "evil.shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "hostname-mismatch"
+        ]
+      },
+      "requests": 1
+    },
+    {
+      "name": "no hostname is expected",
+      "response": "v1.token.test",
+      "expected": {
+        "hostname": []
+      },
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "hostname-mismatch"
+        ]
+      },
+      "requests": 1
+    },
+    {
+      "name": "both differ",
+      "response": "v1.token.test",
+      "expected": {
+        "action": "x",
+        "hostname": "x.example"
+      },
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": true,
+            "challenge_ts": "2026-12-30T10:00:00Z",
+            "hostname": "shop.example",
+            "action": "login",
+            "cdata": "order-1",
+            "error-codes": []
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "action-mismatch",
+          "hostname-mismatch"
+        ]
+      },
+      "requests": 1
+    },
+    {
+      "name": "a refusal keeps its own codes",
+      "response": "v1.token.test",
+      "expected": {
+        "action": "registration"
+      },
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "success": false,
+            "error-codes": [
+              "timeout-or-duplicate"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "success": false,
+        "error_codes": [
+          "timeout-or-duplicate"
+        ]
+      },
+      "requests": 1
+    }
+  ]
+}

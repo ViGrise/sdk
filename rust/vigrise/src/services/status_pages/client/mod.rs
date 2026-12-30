@@ -15,27 +15,16 @@ use std::sync::Arc;
 use bytes::Bytes;
 use chrono::{DateTime, SecondsFormat, Utc};
 use http::{HeaderMap, HeaderValue, Method};
-use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
+use serde::Serialize;
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
 
 use crate::auth::CredentialsProvider;
 use crate::common::endpoint::resolve_endpoint;
 use crate::common::pagination::Page;
+use crate::common::rest::{Listing, changes_route, encode, with_query};
 use crate::common::signed::{Payload, SignedHttp};
 use crate::status_pages::dto::ListOptions;
 use crate::status_pages::error::StatusPagesError;
-
-/// Characters left as they are in a path segment or query value.
-const UNRESERVED: &AsciiSet = &NON_ALPHANUMERIC
-  .remove(b'-')
-  .remove(b'.')
-  .remove(b'_')
-  .remove(b'~');
-
-fn encode(value: &str) -> String {
-  utf8_percent_encode(value, UNRESERVED).to_string()
-}
 
 /// The path of a page, or of what lies under it.
 fn page_path(page_id: &str, rest: &str) -> String {
@@ -44,23 +33,6 @@ fn page_path(page_id: &str, rest: &str) -> String {
 
 fn time(value: DateTime<Utc>) -> String {
   value.to_rfc3339_opts(SecondsFormat::AutoSi, true)
-}
-
-/// Appends `?name=value&...` for the pairs that have a value.
-fn with_query(path: String, pairs: &[(&str, Option<String>)]) -> String {
-  let query: Vec<String> = pairs
-    .iter()
-    .filter_map(|(name, value)| {
-      value
-        .as_ref()
-        .map(|value| format!("{name}={}", encode(value)))
-    })
-    .collect();
-  if query.is_empty() {
-    path
-  } else {
-    format!("{path}?{}", query.join("&"))
-  }
 }
 
 /// The body of a request: the fields a call requires beside its options.
@@ -76,14 +48,6 @@ impl<'a, O: Serialize, R: Serialize> With<'a, O, R> {
   fn new(options: &'a O, required: R) -> Self {
     Self { required, options }
   }
-}
-
-/// A list as the service answers it.
-#[derive(Deserialize)]
-struct Listing<T> {
-  items: Vec<T>,
-  #[serde(default)]
-  next_cursor: Option<String>,
 }
 
 /// A client for one Status Pages endpoint. Every call is VGR4-signed for the
@@ -119,13 +83,7 @@ impl StatusPagesClient {
     body: Bytes,
     idempotency_key: Option<&str>,
   ) -> Result<reqwest::Response, StatusPagesError> {
-    // A URL drops or folds these segments, so the request would reach another route.
-    let path = target.split('?').next().unwrap_or_default();
-    if path
-      .split('/')
-      .skip(1)
-      .any(|segment| matches!(segment, "" | "." | ".."))
-    {
+    if changes_route(target) {
       return Err(StatusPagesError::InvalidId);
     }
     let mut headers = HeaderMap::new();
