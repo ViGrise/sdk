@@ -24,14 +24,15 @@ class Op(Generic[T]):
   answers: bool = True
 
   def read(self, response: httpx.Response) -> T:
-    """The parsed answer; one that does not have the shape of the operation is a transport failure.
-    The failure chains no cause, which could quote a body that holds a secret."""
+    """The parsed answer; one that does not have the shape of the operation is a transport failure."""
     if not self.answers:
       return None
     try:
       return self.parse(response.json())
     except (KeyError, TypeError, ValueError, AttributeError):
-      raise SiteProtectionTransportError("the answer is not the expected object") from None
+      pass
+    # Raised outside the handler, the failure chains no error that quotes a body with a secret.
+    raise SiteProtectionTransportError("the answer is not the expected object")
 
 
 def _site(site_id: str, *rest: str) -> str:
@@ -151,8 +152,7 @@ def statistics(
   site_id: str, *, from_: Optional[date] = None, to: Optional[date] = None
 ) -> Op[Statistics]:
   """What happened on a site, day by day; at most 92 days and the last 30 by default."""
-  days = {"from": _text(from_), "to": to}
-  query = query_pairs(**days)
+  query = query_pairs(**{"from": from_, "to": to})
   request = json_request("GET", _site(site_id, "statistics"), query=query)
   return Op(request, Statistics.from_dict)
 

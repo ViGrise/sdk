@@ -156,7 +156,8 @@ async def test_an_unreadable_answer_is_an_error_without_the_secret_of_its_body(m
   for method, args in [("create_site", ("Shop", HOSTS)), ("list_sites", ()), ("usage", ())]:
     with pytest.raises(SiteProtectionTransportError) as raised:
       await call(client, method, *args)
-    assert raised.value.__cause__ is None and raised.value.__suppress_context__
+    # A chained parser error would hold the body.
+    assert raised.value.__cause__ is None and raised.value.__context__ is None
     assert "sps_cut" not in f"{raised.value} {raised.value!r}"
 
 
