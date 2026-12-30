@@ -1,4 +1,3 @@
-import asyncio
 import json
 import threading
 import time
@@ -9,7 +8,13 @@ from pathlib import Path
 import httpx
 import pytest
 
-from vigrise.site_protection import CaptchaUnavailable, averify_captcha, verify_captcha
+from vigrise.auth import Credentials
+from vigrise.site_protection import (
+  CaptchaUnavailable,
+  SiteProtectionClient,
+  averify_captcha,
+  verify_captcha,
+)
 
 VECTORS = json.loads(
   (Path(__file__).parents[3] / "test-vectors" / "site-protection" / "verify.json").read_text()
@@ -141,28 +146,30 @@ async def test_an_attempt_waits_two_seconds_by_default(fake, verify):
   assert len(seen) == 2
 
 
-async def test_the_timeout_bounds_an_answer_that_trickles(verify):
-  """A server that sends a byte now and then stays inside each read timeout."""
-  listener = await asyncio.get_running_loop().run_in_executor(None, _trickle)
-  started = time.monotonic()
-  with pytest.raises(CaptchaUnavailable):
-    await verify(SECRET, "token", endpoint=listener.url, timeout=0.4)
-  assert time.monotonic() - started < 1.5
-  listener.shutdown()
-  listener.server_close()
+def _trickled_headers(handler):
+  for byte in b"HTTP/1.0 200 OK\r\ncontent-length: 2\r\n\r\n{}":
+    handler.wfile.write(bytes([byte]))
+    time.sleep(0.1)
 
 
-def _trickle():
+def _late_headers_and_body(handler):
+  """Each pause stays inside the timeout of one read; together they exceed it."""
+  body = json.dumps(NOTHING["body"]).encode()
+  time.sleep(0.3)
+  handler.wfile.write(b"HTTP/1.0 200 OK\r\ncontent-length: %d\r\n\r\n" % len(body))
+  time.sleep(0.3)
+  handler.wfile.write(body)
+
+
+@pytest.fixture(params=[_trickled_headers, _late_headers_and_body], ids=["headers", "late"])
+def slow_server(request):
+  answer = request.param
+
   class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
       self.rfile.read(int(self.headers["content-length"]))
-      self.send_response(200)
-      self.send_header("content-length", "100")
-      self.end_headers()
       try:
-        for _ in range(100):
-          self.wfile.write(b" ")
-          time.sleep(0.1)
+        answer(self)
       except OSError:
         pass
 
@@ -172,9 +179,30 @@ def _trickle():
   server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
   server.daemon_threads = True
   server.block_on_close = False
-  server.url = f"http://127.0.0.1:{server.server_port}"
   threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
-  return server
+  yield f"http://127.0.0.1:{server.server_port}"
+  server.shutdown()
+  server.server_close()
+
+
+async def test_the_timeout_bounds_the_whole_of_each_attempt(slow_server, verify):
+  before = set(threading.enumerate())
+  started = time.monotonic()
+  with pytest.raises(CaptchaUnavailable) as raised:
+    await verify(SECRET, "token", endpoint=slow_server, timeout=0.4)
+  assert time.monotonic() - started < 1.15
+  assert str(raised.value) == "the captcha service did not answer in time"
+  assert raised.value.__context__ is None
+  left = [thread for thread in set(threading.enumerate()) - before if "captcha" in thread.name]
+  assert left == []
+
+
+def test_an_error_of_a_transport_reaches_the_caller():
+  def handler(request):
+    raise RuntimeError("broken transport")
+
+  with pytest.raises(RuntimeError, match="broken transport"):
+    verify_captcha(SECRET, "token", transport=httpx.MockTransport(handler))
 
 
 def test_the_default_host_and_no_call_for_an_empty_response(monkeypatch):
@@ -191,3 +219,26 @@ def test_the_default_host_and_no_call_for_an_empty_response(monkeypatch):
   assert urls == []
   verify_captcha(SECRET, "token", transport=transport)
   assert urls == ["https://site-protection-api.vigrise.com/v1/captcha/siteverify"]
+
+
+def test_the_address_comes_from_the_argument_then_the_service_then_the_shared_variable(monkeypatch):
+  asked = []
+
+  def handler(request):
+    asked.append(request.url.host)
+    return httpx.Response(200, json=NOTHING["body"])
+
+  def call(endpoint=None):
+    verify_captcha(SECRET, "token", endpoint=endpoint, transport=httpx.MockTransport(handler))
+    client = SiteProtectionClient(endpoint, Credentials("VGAKTEST", "secret"))
+    return asked.pop(), client._sender.endpoint
+
+  monkeypatch.setenv("VIGRISE_ENDPOINT_URL_SITE_PROTECTION", "https://service.test/")
+  monkeypatch.setenv("VIGRISE_ENDPOINT_URL", "https://shared.test")
+  assert call("https://given.test") == ("given.test", "https://given.test")
+  assert call() == ("service.test", "https://service.test")
+  monkeypatch.delenv("VIGRISE_ENDPOINT_URL_SITE_PROTECTION")
+  assert call() == ("shared.test", "https://shared.test")
+  monkeypatch.delenv("VIGRISE_ENDPOINT_URL")
+  default = "site-protection-api.vigrise.com"
+  assert call() == (default, f"https://{default}")

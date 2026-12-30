@@ -2,12 +2,15 @@
 credentials."""
 
 import asyncio
+import contextlib
 import json
-import time
+import socket
+import threading
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from functools import lru_cache
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 import httpx
 
@@ -16,6 +19,8 @@ from .._common.endpoint import resolve_endpoint
 from ..auth.sts import parse_timestamp
 
 _TIMEOUT = 2.0
+# How long a connection that was shut down has to end its thread.
+_GRACE = 0.1
 
 
 @dataclass(frozen=True)
@@ -132,6 +137,79 @@ def _outcome(
   return None, CaptchaUnavailable(message, status)
 
 
+@lru_cache(maxsize=1)
+def _tls():
+  """The TLS settings of `httpx`, which take time to build, for every call."""
+  return httpx.create_ssl_context()
+
+
+class _Connection:
+  """The sockets of one attempt, so that the thread that waits for it can end them."""
+
+  def __init__(self):
+    self._lock = threading.Lock()
+    self._handles: List[socket.socket] = []
+    self._ended = False
+
+  def trace(self, event: str, info: Dict[str, Any]) -> None:
+    """The `trace` extension of `httpx`."""
+    if not event.endswith(("connect_tcp.complete", "connect_unix_socket.complete")):
+      return
+    connected = info["return_value"].get_extra_info("socket")
+    if connected is None:
+      return
+    with self._lock:
+      # A handle of its own reaches the connection also after TLS takes over the socket.
+      self._handles.append(connected.dup())
+      if self._ended:
+        self._shut_down()
+
+  def end(self) -> None:
+    with self._lock:
+      self._ended = True
+      self._shut_down()
+
+  def close(self) -> None:
+    with self._lock:
+      for handle in self._handles:
+        handle.close()
+      self._handles.clear()
+
+  def _shut_down(self) -> None:
+    # A shut down connection wakes a thread that reads or writes it.
+    for handle in self._handles:
+      with contextlib.suppress(OSError):
+        handle.shutdown(socket.SHUT_RDWR)
+
+
+def _within(timeout: float, send: Callable[[Callable], Any]) -> Optional[Any]:
+  """What `send` returns within `timeout` seconds, or None. It runs on a thread of its own, since
+  the timeouts of `httpx` bound each step of a request and not the whole of it."""
+  connection = _Connection()
+  done: List[Tuple[Any, Optional[BaseException]]] = []
+
+  def run():
+    try:
+      done.append((send(connection.trace), None))
+    except BaseException as error:  # Raised again on the thread that waits.
+      done.append((None, error))
+    finally:
+      connection.close()
+
+  thread = threading.Thread(target=run, name="vigrise-captcha", daemon=True)
+  thread.start()
+  thread.join(timeout)
+  if thread.is_alive():
+    connection.end()
+    # A thread that still resolves a name or connects ends by itself, and sends nothing.
+    thread.join(_GRACE)
+    return None
+  result, error = done[0]
+  if error is not None:
+    raise error
+  return result
+
+
 def _is_passing(failure: CaptchaUnavailable) -> bool:
   """Whether the same request may be sent again."""
   return failure.status in (None, 503)
@@ -163,20 +241,16 @@ def verify_captcha(
     return _refused("missing-input-response")
   url, content = _request(secret, response, remote_ip, idempotency_key, endpoint)
 
-  def attempt():
-    deadline = time.monotonic() + timeout
+  def send(trace):
     try:
-      with httpx.Client(transport=transport, timeout=timeout) as http:
-        with http.stream("POST", url, content=content, headers=_HEADERS) as reply:
-          body = bytearray()
-          # The timeout of `httpx` bounds each read; the deadline bounds all of them.
-          for chunk in reply.iter_bytes():
-            body += chunk
-            if time.monotonic() > deadline:
-              raise httpx.ReadTimeout("the answer took too long")
-          return _outcome(reply.status_code, bytes(body))
+      with httpx.Client(transport=transport, timeout=timeout, verify=_tls()) as http:
+        reply = http.post(url, content=content, headers=_HEADERS, extensions={"trace": trace})
+        return _outcome(reply.status_code, reply.content)
     except (httpx.HTTPError, httpx.InvalidURL) as error:
       return None, _lost(error)
+
+  def attempt():
+    return _within(timeout, send) or (None, _lost(asyncio.TimeoutError()))
 
   answer, failure = attempt()
   if failure is not None and _is_passing(failure):
@@ -204,7 +278,7 @@ async def averify_captcha(
   url, content = _request(secret, response, remote_ip, idempotency_key, endpoint)
 
   async def send():
-    async with httpx.AsyncClient(transport=transport, timeout=timeout) as http:
+    async with httpx.AsyncClient(transport=transport, timeout=timeout, verify=_tls()) as http:
       reply = await http.post(url, content=content, headers=_HEADERS)
       return _outcome(reply.status_code, reply.content)
 
