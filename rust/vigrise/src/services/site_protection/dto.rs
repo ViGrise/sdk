@@ -28,7 +28,7 @@ pub struct Site {
   pub site_key: String,
   /// Whether it works.
   pub state: SiteState,
-  /// Whether `localhost` may be a hostname.
+  /// Whether the hostnames are local ones alone, such as `localhost`.
   pub development: bool,
   /// Hosts that may show the widget; `*.` before a host covers its subdomains.
   pub hostnames: Vec<String>,
@@ -90,7 +90,7 @@ impl std::fmt::Debug for SiteWithSecret {
 /// The optional fields of a new site.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct CreateSiteOptions {
-  /// Accepts `localhost` hostnames.
+  /// Takes local hosts alone, such as `localhost`.
   #[serde(skip_serializing_if = "Option::is_none")]
   pub development: Option<bool>,
   /// Settings of the captcha.
@@ -110,7 +110,7 @@ pub struct UpdateSiteOptions {
   /// The hostnames, all of them.
   #[serde(skip_serializing_if = "Option::is_none")]
   pub hostnames: Option<Vec<String>>,
-  /// Accepts `localhost` hostnames.
+  /// Takes local hosts alone, such as `localhost`.
   #[serde(skip_serializing_if = "Option::is_none")]
   pub development: Option<bool>,
 }

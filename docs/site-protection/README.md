@@ -153,9 +153,11 @@ once. While two secrets are valid, another rotation is refused with `InvalidStat
 | `usage` | Sites and verifications of the month against the limits |
 
 TypeScript names the operations in camel case. A hostname is a lower-case host
-with a dot, or `*.` before one; `localhost` and `127.0.0.1` need
-`development`. In `update_captcha`, `types` set to `null` (`Some(None)` in Rust,
-`None` in Python) returns to the default of the service.
+with a dot, or `*.` before one. With `development` a site takes local hosts
+alone: `localhost`, names that end with `.localhost`, and `127.0.0.1`. Automated
+browsers get tokens there and are refused on every other site. In
+`update_captcha`, `types` set to `null` (`Some(None)` in Rust, `None` in Python)
+returns to the default of the service.
 
 ## Errors
 

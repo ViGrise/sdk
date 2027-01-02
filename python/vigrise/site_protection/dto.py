@@ -48,7 +48,7 @@ class Site(Object):
   # Public key of the widget.
   site_key: str
   state: SiteState
-  # Whether `localhost` may be a hostname.
+  # Whether the hostnames are local ones alone, such as `localhost`.
   development: bool
   # Hosts that may show the widget; `*.` before a host covers its subdomains.
   hostnames: List[str]

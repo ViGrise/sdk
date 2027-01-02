@@ -33,7 +33,7 @@ export interface Site {
   /** Public key of the widget. */
   siteKey: string;
   state: SiteState;
-  /** Whether `localhost` may be a hostname. */
+  /** Whether the hostnames are local ones alone, such as `localhost`. */
   development: boolean;
   /** Hosts that may show the widget; `*.` before a host covers its subdomains. */
   hostnames: string[];
@@ -63,7 +63,7 @@ export interface UpdateCaptchaOptions {
 }
 
 export interface CreateSiteOptions {
-  /** Accepts `localhost` hostnames. */
+  /** Takes local hosts alone, such as `localhost`. */
   development?: boolean;
   captcha?: UpdateCaptchaOptions;
   /** Makes the call safe to repeat: the service creates one site per key. */
